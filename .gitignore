@@ -37,3 +37,6 @@ Thumbs.db
 
 *.txt
 *.png
+
+# Agent handoff notes are local working documents.
+/HANDOFF*.md
