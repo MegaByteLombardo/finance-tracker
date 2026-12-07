@@ -18,7 +18,7 @@ import (
 // www.bcv.org.ve's server certificate.
 //
 // Fetched from the leaf's own Authority Information Access extension:
-// http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt
+// http://crt.sectigo.com/SectigoPublicServerAuthenticationCAOVR36.crt
 //
 //go:embed bcv_issuer.pem
 var bcvIssuerPEM []byte
@@ -27,7 +27,7 @@ var bcvIssuerPEM []byte
 // accident, by a careless update, or by anything else -- is caught by a test
 // rather than discovered when a valuation is wrong.
 //
-// Recorded on 2026-09-11 from the certificate Sectigo serves at the URL above.
+// Recorded on 2026-12-01 from the certificate Sectigo serves at the URL above.
 var bcvIssuer = struct {
 	Subject           string
 	Issuer            string
@@ -35,9 +35,9 @@ var bcvIssuer = struct {
 	NotBefore         time.Time
 	NotAfter          time.Time
 }{
-	Subject:           "Sectigo Public Server Authentication CA DV R36",
+	Subject:           "Sectigo Public Server Authentication CA OV R36",
 	Issuer:            "Sectigo Public Server Authentication Root R46",
-	SHA256Fingerprint: "8c54c334b66ba4e426772af4a3f9136c19a1aec729fdb28c535c07a5a4ef22e0",
+	SHA256Fingerprint: "6542d176bed50f193c0ce297ae44ecd8a0a86bec2ede682769344059b4e78530",
 	NotBefore:         time.Date(2021, 3, 22, 0, 0, 0, 0, time.UTC),
 	NotAfter:          time.Date(2036, 3, 21, 23, 59, 59, 0, time.UTC),
 }
@@ -58,7 +58,7 @@ var errMalformedIssuer = errors.New("the embedded BCV issuer certificate could n
 // # Why this exists
 //
 // www.bcv.org.ve serves a BROKEN certificate chain. Its leaf is issued by
-// "Sectigo Public Server Authentication CA DV R36", but the intermediate it
+// "Sectigo Public Server Authentication CA OV R36", but the intermediate it
 // actually sends is "Sectigo RSA Domain Validation Secure Server CA" -- a
 // different CA, which cannot have signed it. The chain therefore does not verify
 // on its own.

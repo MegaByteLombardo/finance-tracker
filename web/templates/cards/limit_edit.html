@@ -1,0 +1,55 @@
+{{ define "content" }}
+{{ $c := .Card }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>Corregir evento de límite · {{ $c.Name }}</h1>
+    <p class="page-subtitle">El límite vigente de la tarjeta se recalcula automáticamente con el evento más reciente.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}/limits" class="btn btn-secondary">&larr; Volver al histórico</a>
+  </div>
+</div>
+
+<div class="form-card">
+  {{ if .Form.HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Form.Error "general" }}</div></div>
+  {{ end }}
+
+  <form action="/cards/{{ $c.AccountID }}/limits/{{ .EventID }}" method="POST">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="effective_date">Fecha efectiva <span class="required-indicator">*</span></label>
+        <input type="date" class="form-control {{ if .Form.HasError "effective_date" }}is-invalid{{ end }}"
+               id="effective_date" name="effective_date" value="{{ .Form.EffectiveDate }}" required>
+        {{ if .Form.HasError "effective_date" }}<div class="form-error">{{ .Form.Error "effective_date" }}</div>{{ end }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="limit">Límite ({{ $c.CurrencyCode }}) <span class="required-indicator">*</span></label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .Form.HasError "limit" }}is-invalid{{ end }}"
+               id="limit" name="limit" value="{{ .Form.Limit }}" required
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+        {{ if .Form.HasError "limit" }}<div class="form-error">{{ .Form.Error "limit" }}</div>{{ end }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="reason">Motivo <span class="required-indicator">*</span></label>
+      <select class="form-control" id="reason" name="reason">
+        {{ range .Form.Reasons }}
+        <option value="{{ . }}" {{ if eq $.Form.Reason . }}selected{{ end }}>{{ limitReasonLabel . }}</option>
+        {{ end }}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="notes">Notas</label>
+      <input type="text" class="form-control" id="notes" name="notes" value="{{ .Form.Notes }}" maxlength="255">
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ $c.AccountID }}/limits" class="btn btn-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+    </div>
+  </form>
+</div>
+{{ end }}

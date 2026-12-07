@@ -1,0 +1,187 @@
+{{ define "content" }}
+{{ $e := .Evaluation }}
+{{ $c := $e.Card }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>Límite e histórico · {{ $c.Name }}</h1>
+    <p class="page-subtitle">Evolución de la línea de crédito, separando aumentos reales de ajustes por indexación o correcciones.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">&larr; Volver a la tarjeta</a>
+    {{ if eq $c.Denomination "INDEXED" }}
+    <a href="/cards/{{ $c.AccountID }}/index-adjustment" class="btn btn-secondary">Ajuste por indexación</a>
+    {{ end }}
+  </div>
+</div>
+
+<section class="savings-kpis" aria-label="Resumen del límite">
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">Límite actual</h2>
+    <div class="lcd">
+      {{ if $e.HasHistory }}
+      <span class="lcd-value" data-fit>{{ formatAmount $e.CurrentLimitFormatted }}<span class="lcd-unit">{{ $c.CurrencyCode }}</span></span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasCurrentBase }}&asymp; {{ formatAmount $e.CurrentBaseFormatted }} {{ $e.BaseCurrencyCode }} hoy
+      {{ else if $e.HasHistory }}Inicial: {{ formatAmount $e.InitialLimitFormatted }} {{ $c.CurrencyCode }}{{ else }}Sin límite registrado{{ end }}
+    </p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">Crecimiento real acumulado</h2>
+    <div class="lcd">
+      {{ if $e.HasHistory }}
+      <span class="lcd-value{{ if $e.RealNetGrowthPositive }} is-up{{ end }}" data-fit>{{ if $e.RealNetGrowthPositive }}+{{ end }}{{ formatAmount $e.RealNetGrowthFormatted }}<span class="lcd-unit">{{ $c.CurrencyCode }}</span></span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasRealNetGrowthBase }}&asymp; {{ if $e.RealNetGrowthBasePositive }}+{{ end }}{{ formatAmount $e.RealNetGrowthBaseFormatted }} {{ $e.BaseCurrencyCode }} (excluye indexación)
+      {{ else }}Excluye indexación y correcciones{{ end }}
+    </p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">Aumentos reales</h2>
+    <div class="lcd"><span class="lcd-value" data-fit>{{ $e.RealIncreaseCount }}</span></div>
+    <p class="dash-kpi-meta">{{ $e.IndexationCount }} {{ if eq $e.IndexationCount 1 }}ajuste{{ else }}ajustes{{ end }} por indexación</p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">Frecuencia de aumentos</h2>
+    <div class="lcd">
+      {{ if $e.HasAvgDaysBetweenReal }}
+      <span class="lcd-value" data-fit>{{ $e.AvgDaysBetweenReal }} d</span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasDaysSinceLastReal }}Hace {{ $e.DaysSinceLastReal }} días del último aumento real{{ else }}Sin aumentos reales registrados{{ end }}
+    </p>
+  </article>
+</section>
+
+<section class="card dash-section" aria-labelledby="new-limit-title">
+  <div class="card-header"><h2 id="new-limit-title" class="card-title">Registrar cambio de límite</h2></div>
+  <div class="card-body">
+    {{ if .Form.HasError "general" }}
+    <div class="alert alert-danger" role="alert"><div>{{ .Form.Error "general" }}</div></div>
+    {{ end }}
+    <form action="/cards/{{ $c.AccountID }}/limits" method="POST">
+      <div class="form-row form-row-aligned">
+        <div class="form-group">
+          <label class="form-label" for="effective_date">Fecha efectiva <span class="required-indicator">*</span></label>
+          <input type="date" class="form-control {{ if .Form.HasError "effective_date" }}is-invalid{{ end }}"
+                 id="effective_date" name="effective_date" value="{{ .Form.EffectiveDate }}" required>
+          {{ if .Form.HasError "effective_date" }}<div class="form-error">{{ .Form.Error "effective_date" }}</div>{{ end }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="limit">Nuevo límite ({{ $c.CurrencyCode }}) <span class="required-indicator">*</span></label>
+          <input type="text" inputmode="decimal" class="form-control font-mono {{ if .Form.HasError "limit" }}is-invalid{{ end }}"
+                 id="limit" name="limit" value="{{ .Form.Limit }}" placeholder="0.00" required
+                 data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+          {{ if .Form.HasError "limit" }}<div class="form-error">{{ .Form.Error "limit" }}</div>{{ end }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reason">Motivo <span class="required-indicator">*</span></label>
+          <select class="form-control" id="reason" name="reason">
+            {{ range .Form.Reasons }}
+            <option value="{{ . }}" {{ if eq $.Form.Reason . }}selected{{ end }}>{{ limitReasonLabel . }}</option>
+            {{ end }}
+          </select>
+        </div>
+      </div>
+      <div class="form-row form-row-aligned">
+        <div class="form-group">
+          <label class="form-label" for="notes">Notas</label>
+          <input type="text" class="form-control" id="notes" name="notes" value="{{ .Form.Notes }}" maxlength="255"
+                 placeholder="p. ej. Aumento automático tras 3 cortes pagados al 100%">
+        </div>
+        <div class="form-group" style="display: flex; align-items: flex-end;">
+          <button type="submit" class="btn btn-primary">Guardar en el histórico</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card dash-section" aria-labelledby="limit-history-title">
+  <div class="card-header"><h2 id="limit-history-title" class="card-title">Histórico y comportamiento por tramo</h2></div>
+  <div class="card-body">
+    {{ if $e.Intervals }}
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Motivo</th>
+            <th class="cell-right">Límite</th>
+            <th class="cell-right">Variación</th>
+            <th class="cell-right">Plazo</th>
+            <th>Desempeño en el período previo</th>
+            <th>Notas</th>
+            <th class="cell-right"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $e.Intervals }}
+          {{ $ev := .Event }}
+          <tr>
+            <td class="cell-mono" style="white-space: nowrap;">{{ formatDate $ev.EffectiveDate }}</td>
+            <td>
+              <span class="badge {{ if $ev.IsReal }}badge-active{{ else if $ev.IsIndexation }}badge-warning{{ else }}badge-neutral{{ end }}">{{ $ev.ReasonLabel }}</span>
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              <div>{{ formatAmount $ev.LimitFormatted }} {{ $c.CurrencyCode }}</div>
+              {{ if .HasBaseEquivalent }}
+              <div class="text-muted" style="font-size: 0.78rem;">&asymp; {{ formatAmount .BaseEquivalentFormatted }} {{ $e.BaseCurrencyCode }}</div>
+              {{ end }}
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              {{ if .HasPrevious }}
+              <div class="{{ if .DeltaPositive }}amount-income{{ else }}amount-expense{{ end }}">
+                {{ if .DeltaPositive }}+{{ end }}{{ formatAmount .DeltaFormatted }} {{ if .DeltaRatio.Defined }}({{ signedRatio .DeltaRatio }}){{ end }}
+              </div>
+              {{ if .HasBaseDelta }}
+              <div class="text-muted" style="font-size: 0.78rem;">{{ if .BaseDeltaPositive }}+{{ end }}{{ formatAmount .BaseDeltaFormatted }} {{ $e.BaseCurrencyCode }}</div>
+              {{ end }}
+              {{ else }}&mdash;{{ end }}
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              {{ if .HasPrevious }}{{ .DaysSincePrev }} d{{ else }}&mdash;{{ end }}
+            </td>
+            <td>
+              {{ if .HasPrevious }}
+              <div>
+                {{ .CyclesClosed }} {{ if eq .CyclesClosed 1 }}corte{{ else }}cortes{{ end }}
+                {{ if .CyclesClosed }}
+                  ({{ .CyclesPaid }} al día{{ if .CyclesMinimumMet }}, {{ .CyclesMinimumMet }} mínimo{{ end }}{{ if .CyclesOverdue }}, <span class="amount-expense">{{ .CyclesOverdue }} vencido</span>{{ end }})
+                {{ end }}
+              </div>
+              <div class="text-muted" style="font-size: 0.78rem;">
+                {{ .PaymentsCount }} {{ if eq .PaymentsCount 1 }}pago{{ else }}pagos{{ end }} ({{ formatAmount .PaymentsFormatted }} {{ $c.CurrencyCode }})
+                {{ if .PeakUtilization.Defined }} · Uso máx {{ ratio .PeakUtilization }}{{ end }}
+              </div>
+              {{ else }}&mdash;{{ end }}
+            </td>
+            <td>{{ if $ev.Notes }}{{ derefString $ev.Notes }}{{ else }}<span class="text-muted">&mdash;</span>{{ end }}</td>
+            <td class="cell-right" style="white-space: nowrap;">
+              <a href="/cards/{{ $c.AccountID }}/limits/{{ $ev.ID }}/edit" class="btn btn-sm btn-secondary">Editar</a>
+              <form action="/cards/{{ $c.AccountID }}/limits/{{ $ev.ID }}/delete" method="POST" style="display: inline;"
+                    onsubmit="return confirm('¿Eliminar este registro del histórico de límites?');">
+                <button type="submit" class="btn btn-sm btn-secondary">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ else }}
+    <p class="text-muted">Todavía no hay eventos en el histórico de límite.</p>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
