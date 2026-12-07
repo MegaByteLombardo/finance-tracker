@@ -35,7 +35,8 @@
       <div class="form-group">
         <label class="form-label" for="amount">Monto ({{ .Card.CurrencyCode }}) <span class="required-indicator">*</span></label>
         <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "amount" }}is-invalid{{ end }}"
-               id="amount" name="amount" value="{{ .Amount }}" placeholder="0.00" required>
+               id="amount" name="amount" value="{{ .Amount }}" placeholder="0.00" required
+               data-type="currency" data-minor-unit="{{ .Card.MinorUnit }}" autocomplete="off">
         {{ if .HasError "amount" }}<div class="form-error">{{ .Error "amount" }}</div>{{ end }}
         <div class="form-help">Positivo: el signo lo pone la operación.</div>
       </div>
