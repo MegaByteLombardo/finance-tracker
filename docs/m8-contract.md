@@ -320,3 +320,46 @@ The components layer and the FX effect of a debt (M8.3); committed liquidity
 (M8.4); the card dashboard, debt history, simulation, calendar facts and the
 mobile card screens (M8.5). Interest is never computed: the billed balance
 unpaid at the due date is shown as the base the bank would charge it on.
+
+## M8.2+ — Indexed card adjustments & credit limit history
+
+### Schema (migrations 00023–00024)
+
+| Change | Where | Decision |
+| --- | --- | --- |
+| `transaction_type` admits `INDEX_ADJUSTMENT` (no category, no payment method) | `transactions` (rebuilt, forward-only) | TD-088, TD-097 |
+| Credit limit change facts (`INITIAL`, `INCREASE`, `DECREASE`, `INDEXATION`, `CORRECTION`) | `credit_limit_events` (reversible, backfilled from `credit_cards`) | TD-098 |
+
+### Manual adjustments for `INDEXED` cards (`INDEX_ADJUSTMENT`)
+
+- Only cards with `denomination = 'INDEXED'` accept indexation adjustments (`creditcard.ErrNotIndexedCard`, 422 on a `NOMINAL` card).
+- Never automatic: banks apply UVC/BCV re-expression differently, so the user records the adjustment manually on `/cards/{id}/index-adjustment` with an effective date and an optional request key (TD-095).
+- One submission can update the **credit limit** (recording a `LIMIT_REASON = INDEXATION` event), the **debt balance** (either by stating the bank's new total debt at that date — from which Go derives the exact delta against the ledger balance as of that date — or by entering the signed delta directly), or both atomically (`application.RecordIndexAdjustment`).
+- `INDEX_ADJUSTMENT` carries a non-zero signed movement (`amount_minor < 0` raises debt; `amount_minor > 0` lowers it). It moves the ledger balance, the net worth and M8.2 cycle obligations/reconciliation (`RoleDebit` when negative, `RoleCredit` when positive — never `RolePayment`), and is **excluded** from M6 cash flow (`ListFlows` only counts `INCOME`, `EXPENSE`, `REFUND`).
+- Corrections go through `/cards/{id}/index-adjustments/{tid}/edit` (`application.UpdateCardIndexAdjustment`); `/transactions/{id}/edit` redirects there and `UpdateTransaction` refuses it.
+
+### Credit limit history & evaluation
+
+- `credit_limit_events` stores every limit change with `effective_date`, positive `limit_minor`, `reason` (`INITIAL`, `INCREASE`, `DECREASE`, `INDEXATION`, `CORRECTION`) and optional `notes`.
+- Whenever an event is recorded, updated or deleted, `credit_cards.credit_limit_minor` is synchronized in the same transaction to the chronologically latest event (`effective_date DESC, id DESC`).
+- Opening a card with a limit records an `INITIAL` event; editing the limit via `/cards/{id}/edit` records `INITIAL` (when previously unknown) or `CORRECTION` (when changed).
+- `creditcard.DeriveLimitEvaluation` derives, on every read:
+  - cumulative **real** growth (counting `INCREASE` / `DECREASE`, excluding `INDEXATION` and `CORRECTION`), both in the card's currency and in the valuation base currency (converted at each event's `effective_date` rate when available);
+  - days elapsed between real increases and since the last real increase;
+  - per-interval payment and utilization context from M8.2 `Standing` (cycles closed, paid in full, minimum met, overdue, total paid and peak utilization ratio).
+
+### Routes
+
+| Route | Use |
+| --- | --- |
+| `GET/POST /cards/{id}/index-adjustment` | Manual UVC/devaluation adjustment of limit, debt, or both (`INDEXED` cards) |
+| `GET/POST /cards/{id}/index-adjustments/{tid}/edit` | Correct an `INDEX_ADJUSTMENT` movement |
+| `GET/POST /cards/{id}/limits` | Credit limit history, evaluation and recording new limit events |
+| `GET/POST /cards/{id}/limits/{eid}/edit`, `POST /cards/{id}/limits/{eid}/delete` | Correct or delete a limit history event |
+
+### Additional invariants
+
+| # | Invariant | Where |
+| --- | --- | --- |
+| I12 | `credit_cards.credit_limit_minor` matches the latest `credit_limit_events` row | transactional sync + tests |
+| I13 | `INDEX_ADJUSTMENT` updates debt and net worth, never M6 `CashFlow` | `ListFlows` + tests |

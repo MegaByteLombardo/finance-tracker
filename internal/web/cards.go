@@ -223,6 +223,13 @@ func cardErrorMessage(err error, errs FormErrors) int {
 	case errors.Is(err, ErrCurrencyChangeNotConfirmed):
 		errs["account_id"] = "Esa cuenta está en otra moneda: el monto se leería en ella sin convertirse."
 		return http.StatusConflict
+	case errors.Is(err, ErrNotIndexedCard):
+		errs["general"] = "Los ajustes por indexación solo aplican a tarjetas con denominación Indexada (UVC)."
+	case errors.Is(err, ErrLimitEventNotFound):
+		errs["general"] = "No se encontró el evento de límite solicitado."
+		return http.StatusNotFound
+	case errors.Is(err, ErrInvalidLimitEvent):
+		errs["general"] = "Revisa el límite de crédito: " + err.Error()
 	case errors.Is(err, ErrInvalidInput):
 		errs["general"] = "Revisa los datos: " + err.Error()
 	default:

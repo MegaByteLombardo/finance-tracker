@@ -37,6 +37,12 @@ type FakeCards struct {
 	StatementInputs map[int64]CardStatementInput
 	Payments        []RecordCardPaymentInput
 	Assertions      []FakeAssertion
+
+	// M8.2+: index adjustments and limit events.
+	IndexAdjustments []RecordIndexAdjustmentInput
+	LimitEvaluations map[int64]CardLimitEvaluationView
+	LimitEvents      map[int64]CardLimitEventView
+	LimitChanges     []CardLimitChangeInput
 }
 
 // FakeAssertion is one AssertMembership call; a nil statement withdraws.
@@ -52,7 +58,8 @@ func NewFakeCards() *FakeCards {
 		ChargeKinds: make(map[int64]string), Terms: make(map[int64]CreditCardTermsInput),
 		keys: make(map[string]int64), nextID: 1000,
 		Standings: make(map[int64]CardStandingView), Reconciliations: make(map[int64]CardReconciliationView),
-		StatementInputs: make(map[int64]CardStatementInput),
+		StatementInputs:  make(map[int64]CardStatementInput),
+		LimitEvaluations: make(map[int64]CardLimitEvaluationView), LimitEvents: make(map[int64]CardLimitEventView),
 	}
 }
 
@@ -190,4 +197,100 @@ func (f *FakeCards) UpdateRefund(_ context.Context, id int64, in UpdateRefundInp
 	}
 	f.Updated = append(f.Updated, in)
 	return TransactionView{ID: id, Type: TransactionTypeRefund}, nil
+}
+
+func (f *FakeCards) RecordIndexAdjustment(_ context.Context, in RecordIndexAdjustmentInput) (RecordIndexAdjustmentResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return RecordIndexAdjustmentResult{}, f.Err
+	}
+	c, ok := f.Cards[in.CardAccountID]
+	if !ok {
+		return RecordIndexAdjustmentResult{}, ErrNotACreditCard
+	}
+	if c.Denomination != "INDEXED" {
+		return RecordIndexAdjustmentResult{}, ErrNotIndexedCard
+	}
+	if id, ok := f.replay(in.RequestKey); ok {
+		return RecordIndexAdjustmentResult{RecordedLimit: in.NewLimit != nil, TransactionID: id}, nil
+	}
+	f.IndexAdjustments = append(f.IndexAdjustments, in)
+	var txID int64
+	if in.DebtAmount != nil {
+		txID = f.record(in.RequestKey)
+	} else {
+		f.record(in.RequestKey)
+	}
+	return RecordIndexAdjustmentResult{RecordedLimit: in.NewLimit != nil, TransactionID: txID}, nil
+}
+
+func (f *FakeCards) UpdateIndexAdjustment(_ context.Context, id int64, _ UpdateIndexAdjustmentInput) (TransactionView, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return TransactionView{}, f.Err
+	}
+	return TransactionView{ID: id, Type: TransactionTypeIndexAdjustment}, nil
+}
+
+func (f *FakeCards) LimitEvaluation(_ context.Context, accountID int64) (CardLimitEvaluationView, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, ok := f.Cards[accountID]
+	if !ok {
+		return CardLimitEvaluationView{}, ErrNotACreditCard
+	}
+	eval := f.LimitEvaluations[accountID]
+	eval.Card = c
+	return eval, nil
+}
+
+func (f *FakeCards) LimitEvent(_ context.Context, _ int64, eventID int64) (CardLimitEventView, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	ev, ok := f.LimitEvents[eventID]
+	if !ok {
+		return CardLimitEventView{}, ErrLimitEventNotFound
+	}
+	return ev, nil
+}
+
+func (f *FakeCards) RecordLimitChange(_ context.Context, accountID int64, in CardLimitChangeInput) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if _, ok := f.Cards[accountID]; !ok {
+		return ErrNotACreditCard
+	}
+	f.LimitChanges = append(f.LimitChanges, in)
+	return nil
+}
+
+func (f *FakeCards) UpdateLimitEvent(_ context.Context, accountID, eventID int64, in CardLimitChangeInput) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if _, ok := f.LimitEvents[eventID]; !ok {
+		return ErrLimitEventNotFound
+	}
+	f.LimitChanges = append(f.LimitChanges, in)
+	return nil
+}
+
+func (f *FakeCards) DeleteLimitEvent(_ context.Context, _, eventID int64) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if _, ok := f.LimitEvents[eventID]; !ok {
+		return ErrLimitEventNotFound
+	}
+	delete(f.LimitEvents, eventID)
+	return nil
 }

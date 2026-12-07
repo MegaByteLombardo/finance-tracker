@@ -88,7 +88,8 @@ const (
 	// Knowing this value does not make it offerable. An exchange has two
 	// accounts, two amounts and two currencies, so it is created and edited only
 	// through RecordExchange/UpdateExchange and the /exchanges routes.
-	TransactionTypeFXExchange TransactionType = "FX_EXCHANGE"
+	TransactionTypeFXExchange      TransactionType = "FX_EXCHANGE"
+	TransactionTypeIndexAdjustment TransactionType = "INDEX_ADJUSTMENT"
 )
 
 // TransactionTypes lists every type a transaction can have, which is not the
@@ -101,6 +102,7 @@ func TransactionTypes() []TransactionType {
 		TransactionTypeTransfer,
 		TransactionTypeFXExchange,
 		TransactionTypeRefund,
+		TransactionTypeIndexAdjustment,
 	}
 }
 

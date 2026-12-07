@@ -1,0 +1,79 @@
+{{ define "content" }}
+{{ $c := .Card }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>Ajuste por indexación · {{ $c.Name }}</h1>
+    <p class="page-subtitle">Re-expresión manual del límite o del saldo deudor según la UVC / BCV del banco (no es automático).</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">&larr; Volver a la tarjeta</a>
+  </div>
+</div>
+
+{{ if ne $c.Denomination "INDEXED" }}
+<div class="alert alert-warning" role="alert">
+  <div>Esta tarjeta está configurada como <strong>Nominal</strong>. Los ajustes por indexación solo aplican a tarjetas <strong>Indexadas (UVC)</strong>. Puedes verificar la denominación en <a href="/cards/{{ $c.AccountID }}/edit">Condiciones</a>.</div>
+</div>
+{{ end }}
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+
+  <p class="form-help" style="margin-bottom: var(--space-4);">
+    Referencia actual: deuda <strong>{{ formatAmount $c.DebtFormatted }} {{ $c.CurrencyCode }}</strong>
+    {{ if $c.HasLimit }} · límite <strong>{{ formatAmount $c.CreditLimitFormatted }} {{ $c.CurrencyCode }}</strong>{{ else }} · límite desconocido{{ end }}.
+  </p>
+
+  <form action="/cards/{{ $c.AccountID }}/index-adjustment" method="POST">
+    <input type="hidden" name="request_key" value="{{ .RequestKey }}">
+
+    <div class="form-group">
+      <label class="form-label" for="effective_date">Fecha efectiva del ajuste <span class="required-indicator">*</span></label>
+      <input type="date" class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
+             id="effective_date" name="effective_date" value="{{ .EffectiveDate }}" required>
+      {{ if .HasError "effective_date" }}<div class="form-error">{{ .Error "effective_date" }}</div>{{ end }}
+      <div class="form-help">Fecha en que el banco aplicó el ajuste por UVC/devaluación.</div>
+    </div>
+
+    <h2 class="form-section-title">1. Límite de crédito indexado (opcional)</h2>
+    <div class="form-group">
+      <label class="form-label" for="new_limit">Nuevo límite de crédito ({{ $c.CurrencyCode }})</label>
+      <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "new_limit" }}is-invalid{{ end }}"
+             id="new_limit" name="new_limit" value="{{ .NewLimit }}" placeholder="Vacío si solo ajustas la deuda"
+             data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      {{ if .HasError "new_limit" }}<div class="form-error">{{ .Error "new_limit" }}</div>{{ end }}
+      <div class="form-help">Se registra en el histórico como <em>Ajuste por indexación</em> (separado de aumentos reales de línea).</div>
+    </div>
+
+    <h2 class="form-section-title">2. Saldo deudor indexado (opcional)</h2>
+    <div class="form-group">
+      <label class="form-label" for="debt_mode">¿Cómo quieres indicar el ajuste de deuda?</label>
+      <select class="form-control" id="debt_mode" name="debt_mode">
+        <option value="NEW_DEBT" {{ if ne .DebtMode "DELTA" }}selected{{ end }}>Indicar la nueva deuda total que muestra el banco (calcula la diferencia)</option>
+        <option value="DELTA" {{ if eq .DebtMode "DELTA" }}selected{{ end }}>Indicar el monto del ajuste (+ sube la deuda, - la baja)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="debt_amount">Monto de deuda / ajuste ({{ $c.CurrencyCode }})</label>
+      <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "debt_amount" }}is-invalid{{ end }}"
+             id="debt_amount" name="debt_amount" value="{{ .DebtAmount }}" placeholder="Vacío si solo ajustas el límite" autocomplete="off">
+      {{ if .HasError "debt_amount" }}<div class="form-error">{{ .Error "debt_amount" }}</div>{{ end }}
+      <div class="form-help">Actualiza la deuda y el patrimonio neto sin contarse como gasto de consumo en el flujo de caja.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="notes">Nota</label>
+      <input type="text" class="form-control" id="notes" name="notes" value="{{ .Notes }}" maxlength="255"
+             placeholder="p. ej. Reajuste UVC noviembre">
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar ajuste</button>
+    </div>
+  </form>
+</div>
+{{ end }}

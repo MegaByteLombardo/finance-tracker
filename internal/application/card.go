@@ -5,11 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/MegaByteLombardo/finance-tracker/internal/account"
 	"github.com/MegaByteLombardo/finance-tracker/internal/creditcard"
+	"github.com/MegaByteLombardo/finance-tracker/internal/currency"
 	"github.com/MegaByteLombardo/finance-tracker/internal/database"
 	"github.com/MegaByteLombardo/finance-tracker/internal/ledger"
+	"github.com/MegaByteLombardo/finance-tracker/internal/money"
 	"github.com/MegaByteLombardo/finance-tracker/internal/savings"
 )
 
@@ -333,4 +336,237 @@ func (s *Service) RecordCardPayment(ctx context.Context, in RecordCardPaymentInp
 		plan.RequestKey = in.RequestKey
 		return view, s.savings.ApplyCardPaymentPlanTx(ctx, exec, view.ID, plan)
 	})
+}
+
+// IndexDebtMode controls how RecordIndexAdjustmentInput.DebtAmount is read.
+type IndexDebtMode string
+
+const (
+	// IndexDebtNewTotal interprets DebtAmount as the bank's new total debt on
+	// EffectiveDate; Go computes the delta against the ledger balance as of
+	// that date.
+	IndexDebtNewTotal IndexDebtMode = "NEW_DEBT"
+	// IndexDebtDelta interprets DebtAmount as the signed change in debt
+	// (positive raises debt, negative lowers it).
+	IndexDebtDelta IndexDebtMode = "DELTA"
+)
+
+// RecordIndexAdjustmentInput is the input to Service.RecordIndexAdjustment.
+type RecordIndexAdjustmentInput struct {
+	RequestKey    string
+	CardAccountID int64
+	EffectiveDate string
+
+	// NewLimit is optional: when provided, records a LimitIndexation event in
+	// credit_limit_events and synchronizes credit_cards.credit_limit_minor.
+	NewLimit *string
+
+	// DebtMode and DebtAmount are optional: when DebtAmount is provided,
+	// records an INDEX_ADJUSTMENT transaction on the card.
+	DebtMode   IndexDebtMode
+	DebtAmount *string
+
+	Notes *string
+}
+
+// RecordIndexAdjustmentResult is what RecordIndexAdjustment produced.
+type RecordIndexAdjustmentResult struct {
+	Card        creditcard.Card
+	LimitEvent  *creditcard.LimitEvent
+	Transaction *ledger.TransactionView
+}
+
+// RecordIndexAdjustment records a manual UVC/devaluation adjustment of the
+// limit, the debt balance, or both on an INDEXED credit card in one atomic
+// transaction (M8.2+, TD-097, TD-098).
+func (s *Service) RecordIndexAdjustment(ctx context.Context, in RecordIndexAdjustmentInput) (RecordIndexAdjustmentResult, error) {
+	var result RecordIndexAdjustmentResult
+	err := s.inTx(ctx, "recording an indexation adjustment", func(exec database.DBTX) error {
+		request, replay, err := s.replay(ctx, exec, in.RequestKey)
+		if err != nil {
+			return err
+		}
+		if replay {
+			if request.AccountID == nil {
+				return fmt.Errorf("%w: it was used for something other than an index adjustment", ledger.ErrInvalidRequestKey)
+			}
+			return s.readIndexAdjustmentReplay(ctx, exec, request, &result)
+		}
+
+		acct, err := creditcard.RequireCardTx(ctx, exec, in.CardAccountID)
+		if err != nil {
+			return err
+		}
+		if !acct.IsActive {
+			return fmt.Errorf("account %q: %w", acct.Name, ledger.ErrAccountInactive)
+		}
+		card, err := creditcard.NewRepository(exec).Get(ctx, acct.ID)
+		if err != nil {
+			return err
+		}
+		if card.Denomination != creditcard.Indexed {
+			return creditcard.ErrNotIndexedCard
+		}
+
+		effStr := strings.TrimSpace(in.EffectiveDate)
+		if effStr == "" {
+			return fmt.Errorf("%w: an effective date is required, as YYYY-MM-DD", creditcard.ErrInvalidInput)
+		}
+		effDate, err := database.ParseDate(effStr)
+		if err != nil {
+			return fmt.Errorf("%w: effective date %q is not YYYY-MM-DD", creditcard.ErrInvalidInput, effStr)
+		}
+
+		newLimit := trimOptional(in.NewLimit)
+		debtAmt := trimOptional(in.DebtAmount)
+		if newLimit == nil && debtAmt == nil {
+			return fmt.Errorf("%w: provide a new credit limit, a debt adjustment, or both", creditcard.ErrInvalidInput)
+		}
+
+		cur, err := currency.NewRepository(exec).Get(ctx, acct.CurrencyCode)
+		if err != nil {
+			return fmt.Errorf("looking up currency %q of card %d: %w", acct.CurrencyCode, acct.ID, err)
+		}
+
+		notes := trimOptional(in.Notes)
+		if notes != nil && len([]rune(*notes)) > 255 {
+			return fmt.Errorf("%w: notes must be at most 255 characters", creditcard.ErrInvalidInput)
+		}
+
+		if newLimit != nil {
+			limitMinor, err := money.Parse(*newLimit, cur.MinorUnit)
+			if err != nil || limitMinor <= 0 {
+				return fmt.Errorf("%w: the new credit limit must be a positive amount in %s", creditcard.ErrInvalidLimitEvent, cur.Code)
+			}
+			ev, err := creditcard.RecordLimitEventTx(ctx, exec, acct.ID, effDate, limitMinor, creditcard.LimitIndexation, notes, database.TodayAt(database.Now()))
+			if err != nil {
+				return err
+			}
+			result.LimitEvent = &ev
+		}
+
+		if debtAmt != nil {
+			movementMinor, err := resolveIndexDebtDelta(ctx, exec, acct.ID, effDate, cur.MinorUnit, in.DebtMode, *debtAmt)
+			if err != nil {
+				return err
+			}
+			desc := notes
+			if desc == nil {
+				defaultDesc := "Ajuste por indexación"
+				desc = &defaultDesc
+			}
+			view, err := ledger.RecordIndexAdjustmentTx(ctx, exec, ledger.RecordIndexAdjustmentInput{
+				AccountID:     acct.ID,
+				Amount:        money.Format(movementMinor, cur.MinorUnit),
+				Description:   desc,
+				EffectiveDate: effStr,
+			})
+			if err != nil {
+				return err
+			}
+			result.Transaction = &view
+		}
+
+		result.Card, err = creditcard.NewRepository(exec).Get(ctx, acct.ID)
+		if err != nil {
+			return err
+		}
+		record := ledger.Request{Key: in.RequestKey, AccountID: &acct.ID}
+		if result.Transaction != nil {
+			record.TransactionID = &result.Transaction.ID
+		}
+		return ledger.RecordRequestTx(ctx, exec, record)
+	})
+	if err != nil {
+		return RecordIndexAdjustmentResult{}, err
+	}
+	return result, nil
+}
+
+func (s *Service) readIndexAdjustmentReplay(
+	ctx context.Context, exec database.DBTX, request ledger.Request, result *RecordIndexAdjustmentResult,
+) error {
+	var err error
+	if result.Card, err = creditcard.NewRepository(exec).Get(ctx, *request.AccountID); err != nil {
+		return err
+	}
+	if request.TransactionID != nil {
+		view, err := ledger.NewRepository(exec).GetView(ctx, *request.TransactionID)
+		if err != nil {
+			return err
+		}
+		result.Transaction = &view
+	}
+	return nil
+}
+
+// UpdateCardIndexAdjustment corrects an existing INDEX_ADJUSTMENT transaction.
+func (s *Service) UpdateCardIndexAdjustment(ctx context.Context, id int64, in ledger.UpdateIndexAdjustmentInput) (ledger.TransactionView, error) {
+	var view ledger.TransactionView
+	err := s.inTx(ctx, "correcting an indexation adjustment", func(exec database.DBTX) error {
+		mv, err := ledger.NewRepository(exec).GetMovementFor(ctx, id)
+		if err != nil {
+			return err
+		}
+		if _, err := creditcard.RequireCardTx(ctx, exec, mv.AccountID); err != nil {
+			return err
+		}
+		card, err := creditcard.NewRepository(exec).Get(ctx, mv.AccountID)
+		if err != nil {
+			return err
+		}
+		if card.Denomination != creditcard.Indexed {
+			return creditcard.ErrNotIndexedCard
+		}
+		view, err = ledger.UpdateIndexAdjustmentTx(ctx, exec, id, in)
+		return err
+	})
+	if err != nil {
+		return ledger.TransactionView{}, err
+	}
+	return view, nil
+}
+
+func resolveIndexDebtDelta(
+	ctx context.Context, exec database.DBTX, cardID int64, effDate time.Time, minorUnit int,
+	mode IndexDebtMode, raw string,
+) (int64, error) {
+	parsed, err := money.Parse(raw, minorUnit)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %s", ledger.ErrInvalidAmount, err.Error())
+	}
+	switch mode {
+	case "", IndexDebtNewTotal:
+		if parsed < 0 {
+			return 0, fmt.Errorf("%w: the new total debt cannot be negative", ledger.ErrInvalidAmount)
+		}
+		bal, err := ledger.NewRepository(exec).GetBalance(ctx, cardID, effDate)
+		if err != nil {
+			return 0, err
+		}
+		currentDebt := -bal.BalanceMinor
+		deltaDebt := parsed - currentDebt
+		if deltaDebt == 0 {
+			return 0, fmt.Errorf("%w: the card's debt on %s is already that amount", ledger.ErrInvalidAmount, database.FormatDate(effDate))
+		}
+		return -deltaDebt, nil
+	case IndexDebtDelta:
+		if parsed == 0 {
+			return 0, fmt.Errorf("%w: an index adjustment must be non-zero", ledger.ErrInvalidAmount)
+		}
+		return -parsed, nil
+	default:
+		return 0, fmt.Errorf("%w: unknown debt adjustment mode %q", creditcard.ErrInvalidInput, mode)
+	}
+}
+
+func trimOptional(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*s)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
 }

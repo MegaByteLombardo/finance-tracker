@@ -1293,6 +1293,30 @@ the statement's card and that the statement closes on or after its
 `effective_date`. Withdrawing one deletes the row: it corrects an assertion and
 changes no amount, like unlinking a refund.
 
+### `transactions.transaction_type` (`INDEX_ADJUSTMENT`) *(00023)*
+
+Migration `00023` rebuilds `transactions` (twelve-step procedure, TD-088) so
+`transaction_type` also admits `INDEX_ADJUSTMENT`, with `category_id IS NULL` and
+`payment_method_id IS NULL` enforced by the table `CHECK`. It holds manual debt
+re-expression movements for `INDEXED` credit cards (TD-097).
+
+### `credit_limit_events` *(00024)*
+
+| Column | Type | Null | Default | Constraints |
+| --- | --- | --- | --- | --- |
+| `id` | `INTEGER` | NOT NULL | — | **PRIMARY KEY** |
+| `card_account_id` | `INTEGER` | NOT NULL | — | FK → `credit_cards(account_id)` RESTRICT |
+| `effective_date` | `TEXT` | NOT NULL | — | calendar date (`YYYY-MM-DD`) |
+| `limit_minor` | `INTEGER` | NOT NULL | — | `> 0` |
+| `reason` | `TEXT` | NOT NULL | — | `IN ('INITIAL','INCREASE','DECREASE','INDEXATION','CORRECTION')` |
+| `notes` | `TEXT` | NULL | — | 1–255 trimmed characters |
+| `created_at` | `TEXT` | NOT NULL | now | the timestamp `GLOB` |
+
+Indexed on `(card_account_id, effective_date, id)`. Backfilled from existing
+`credit_cards.credit_limit_minor` rows as `'INITIAL'`. `credit_cards.credit_limit_minor`
+stays synchronized inside the same write transaction to the chronologically latest
+event (TD-098).
+
 ## The net worth is not in this document
 
 There is no `current_net_worth`, no `converted_balance` and no `cached_net_worth`

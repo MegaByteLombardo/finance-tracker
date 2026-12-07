@@ -170,6 +170,8 @@
             <span class="badge badge-transfer">Transfer</span>
             {{ else if eq .Type "FX_EXCHANGE" }}
             <span class="badge badge-exchange">{{ exchangeLabel .Exchange }}</span>
+            {{ else if eq .Type "INDEX_ADJUSTMENT" }}
+            <span class="badge badge-warning">Indexación</span>
             {{ else }}
             <span class="badge badge-expense">Expense</span>
             {{ end }}
@@ -223,7 +225,7 @@
               +{{ formatAmount .Exchange.DestinationAmountFormatted }} {{ .Exchange.DestinationCurrencyCode }}
             </div>
           {{ else }}
-          <span class="{{ if or (eq .Type "INCOME") (eq .Type "REFUND") }}amount-income{{ else if eq .Type "EXPENSE" }}amount-expense{{ else if eq .Type "TRANSFER" }}amount-transfer{{ else }}amount-opening{{ end }}">
+          <span class="{{ if or (eq .Type "INCOME") (eq .Type "REFUND") (and (eq .Type "INDEX_ADJUSTMENT") (not (isNegative .AmountMinor))) }}amount-income{{ else if or (eq .Type "EXPENSE") (and (eq .Type "INDEX_ADJUSTMENT") (isNegative .AmountMinor)) }}amount-expense{{ else if eq .Type "TRANSFER" }}amount-transfer{{ else }}amount-opening{{ end }}">
             {{ formatSignedAmount . }} {{ .CurrencyCode }}
           </span>
           {{ end }}

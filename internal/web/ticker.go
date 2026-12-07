@@ -398,6 +398,13 @@ func tickerTransaction(tx TransactionView) TickerItem {
 		item.Value, item.Unit, item.Tone = formatAmountString(tx.AmountFormatted), tx.CurrencyCode, TickerToneBad
 	case TransactionTypeOpeningBalance:
 		item.Value, item.Unit, item.Note = formatAmountString(tx.AmountFormatted), tx.CurrencyCode, "SALDO INICIAL"
+	case TransactionTypeIndexAdjustment:
+		item.Value, item.Unit, item.Note = tickerSigned(tx.AmountFormatted, tx.AmountMinor), tx.CurrencyCode, "INDEXACIÓN"
+		if tx.AmountMinor < 0 {
+			item.Tone = TickerToneBad
+		} else {
+			item.Tone = TickerToneGood
+		}
 	case TransactionTypeTransfer:
 		item.Href = "/transfers/" + strconv.FormatInt(tx.ID, 10) + "/edit"
 		item.Note = "TRANSFERENCIA"

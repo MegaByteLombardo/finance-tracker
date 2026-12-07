@@ -480,6 +480,9 @@ func handleEditTransactionForm(logger *slog.Logger, renderer *Renderer, svcs *Se
 		case TransactionTypeRefund:
 			http.Redirect(w, r, keepQuery("/refunds/"+idStr+"/edit", r), http.StatusSeeOther)
 			return
+		case TransactionTypeIndexAdjustment:
+			http.Redirect(w, r, keepQuery("/cards/"+strconv.FormatInt(tx.AccountID, 10)+"/index-adjustments/"+idStr+"/edit", r), http.StatusSeeOther)
+			return
 		case TransactionTypeExpense:
 			// A card charge is an expense whose correction must keep its kind
 			// and its card in step: it has its own form (M8.1).
@@ -650,6 +653,10 @@ func handleUpdateTransaction(logger *slog.Logger, renderer *Renderer, svcs *Serv
 			return
 		case TransactionTypeRefund:
 			http.Error(w, "This form records income and expenses only. Use the refund form to correct a refund.",
+				http.StatusBadRequest)
+			return
+		case TransactionTypeIndexAdjustment:
+			http.Error(w, "This form records income and expenses only. Use the card indexation form to correct an index adjustment.",
 				http.StatusBadRequest)
 			return
 		default:

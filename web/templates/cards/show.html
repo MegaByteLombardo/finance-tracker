@@ -9,6 +9,7 @@
   </div>
   <div class="page-actions">
     <a href="/cards" class="btn btn-secondary">&larr; Tarjetas</a>
+    <a href="/cards/{{ $c.AccountID }}/limits" class="btn btn-secondary">Límite e histórico</a>
     <a href="/cards/{{ $c.AccountID }}/edit" class="btn btn-secondary">Condiciones</a>
   </div>
 </div>
@@ -36,7 +37,10 @@
       <span class="lcd-value" data-fit>&mdash;</span>
       {{ end }}
     </div>
-    <p class="dash-kpi-meta">{{ if $c.HasLimit }}Límite {{ formatAmount $c.CreditLimitFormatted }} {{ $c.CurrencyCode }}{{ if $c.OverLimit }} · <span class="amount-expense">sobre el límite</span>{{ end }}{{ else }}Límite desconocido{{ end }}</p>
+    <p class="dash-kpi-meta">
+      {{ if $c.HasLimit }}Límite {{ formatAmount $c.CreditLimitFormatted }} {{ $c.CurrencyCode }}{{ if $c.OverLimit }} · <span class="amount-expense">sobre el límite</span>{{ end }}{{ else }}Límite desconocido{{ end }}
+      · <a href="/cards/{{ $c.AccountID }}/limits">Ver histórico</a>
+    </p>
   </article>
   <article class="card dash-kpi">
     <h2 class="dash-kpi-label">Corte</h2>
@@ -63,6 +67,9 @@
   <a href="/cards/{{ $c.AccountID }}/charges/new" class="btn btn-secondary">+ Cargo del banco</a>
   <a href="/refunds/new?account_id={{ $c.AccountID }}&amp;return_to=/cards/{{ $c.AccountID }}" class="btn btn-secondary">+ Devolución</a>
   <a href="/cards/{{ $c.AccountID }}/payments/new" class="btn btn-secondary" title="Desde una cuenta en {{ $c.CurrencyCode }} es una transferencia; desde otra moneda, un cambio de divisas.">Pagar</a>
+  {{ if eq $c.Denomination "INDEXED" }}
+  <a href="/cards/{{ $c.AccountID }}/index-adjustment" class="btn btn-secondary" title="Ajusta manualmente el límite o la deuda re-expresada por UVC/BCV.">Ajuste por indexación</a>
+  {{ end }}
   <a href="/cards/{{ $c.AccountID }}/statements" class="btn btn-secondary">Estados de cuenta</a>
 </div>
 {{ else }}
@@ -94,6 +101,7 @@
             <td class="cell-right">
               {{ if eq .Kind "CHARGE" }}<a href="/cards/{{ $c.AccountID }}/charges/{{ $t.ID }}/edit" class="btn btn-sm btn-secondary">Corregir</a>
               {{ else if eq .Kind "REFUND" }}<a href="/refunds/{{ $t.ID }}/edit?return_to=/cards/{{ $c.AccountID }}" class="btn btn-sm btn-secondary">Corregir</a>
+              {{ else if eq .Kind "INDEX_ADJUSTMENT" }}<a href="/cards/{{ $c.AccountID }}/index-adjustments/{{ $t.ID }}/edit?return_to=/cards/{{ $c.AccountID }}" class="btn btn-sm btn-secondary">Corregir</a>
               {{ else }}<a href="/transactions/{{ $t.ID }}/edit?return_to=/cards/{{ $c.AccountID }}" class="btn btn-sm btn-secondary">Corregir</a>{{ end }}
               {{ if eq .Kind "PURCHASE" }}<a href="/refunds/new?account_id={{ $c.AccountID }}&amp;original={{ $t.ID }}&amp;return_to=/cards/{{ $c.AccountID }}" class="btn btn-sm btn-secondary">Devolver</a>{{ end }}
             </td>

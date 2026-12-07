@@ -17,6 +17,7 @@
            id="credit_limit" name="credit_limit" value="{{ .Terms.CreditLimit }}" placeholder="Vacío si no lo conoces"
            data-type="currency" data-minor-unit="{{ .MinorUnit }}" data-minor-unit-from="currency_code" autocomplete="off">
     {{ if .HasError "credit_limit" }}<div class="form-error">{{ .Error "credit_limit" }}</div>{{ end }}
+    <div class="form-help">Para aumentos reales de línea o ajustes por indexación, usa "Límite e histórico" o "Ajuste por indexación" para guardar la fecha y el motivo.</div>
   </div>
 </div>
 

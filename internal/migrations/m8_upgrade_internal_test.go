@@ -370,6 +370,7 @@ func TestM8MigrationsRollBack(t *testing.T) {
 		t.Fatalf("upgrading: %v", err)
 	}
 	for _, file := range []string{
+		"00024_create_credit_limit_events.sql",
 		"00022_create_credit_statements.sql",
 		"00021_create_credit_charges_refunds_requests.sql",
 		"00020_create_credit_cards.sql",

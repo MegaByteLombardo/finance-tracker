@@ -2965,3 +2965,53 @@ headline LCD and appear on one page only. A budget item (`BGET`) or per-category
 limits — budgets are out of scope. "Anomalies" — anomaly detection is out of
 scope; `CAT` shows the three largest movements in the order the recap already
 ranks them.
+
+## TD-097 — `INDEX_ADJUSTMENT` re-expresses `INDEXED` card debt without distorting cash flow
+
+**Status:** Accepted · **Milestone:** M8.2+ · **Resolves:** D-6
+
+**Decision.** `transactions.transaction_type` gains `INDEX_ADJUSTMENT` (migration
+`00023`, twelve-step rebuild per TD-088). Like `OPENING_BALANCE`, `TRANSFER` and
+`FX_EXCHANGE`, its `category_id` and `payment_method_id` are `NULL` in SQL. It is
+recorded and corrected only on a liability account whose card terms declare
+`denomination = 'INDEXED'` (`creditcard.ErrNotIndexedCard` otherwise), always
+manually by the user — never automatically from reference FX rates, because each
+bank applies UVC indexation differently. Its single movement carries a non-zero
+signed `amount_minor` (negative raises debt; positive lowers it). `ListBalances`
+and `valuation` include it automatically; M8.2 `Standing` treats it as `DEBIT`
+when negative and `CREDIT` (never `PAYMENT`) when positive; `ledger.ListFlows`
+continues accepting only `INCOME`, `EXPENSE` and `REFUND`, so re-expression does
+not appear as spending in M6 cash flow.
+
+**Rationale.** An `INDEXED` card's VES debt rises when the UVC/BCV reference rises
+even when the user bought nothing. Recording that re-expression as an `EXPENSE`
+would inflate monthly spending in M6 and forbid downward adjustments; keeping a
+general `ADJUSTMENT` catch-all was rejected in D-6/TD-090. A narrowly scoped
+`INDEX_ADJUSTMENT` keeps spending, net worth and bank reconciliation exact.
+
+**Alternatives considered.** Recording indexation as a `credit_charges` `EXPENSE` —
+distorts M6 spending and cannot lower debt. Automatic indexation from `fx` rates —
+diverges from what each issuer actually bills.
+
+## TD-098 — Credit limit changes are stored as typed facts in `credit_limit_events`
+
+**Status:** Accepted · **Milestone:** M8.2+
+
+**Decision.** Every credit limit change is recorded as a row in
+`credit_limit_events(card_account_id, effective_date, limit_minor, reason, notes)`
+(migration `00024`), where `reason` is one of `INITIAL`, `INCREASE`, `DECREASE`,
+`INDEXATION`, `CORRECTION`. Whenever events are inserted, updated or deleted,
+`credit_cards.credit_limit_minor` is synchronized inside the same transaction to
+the chronologically latest event (`effective_date DESC, id DESC`). Limit growth,
+time elapsed between increases, base-currency equivalents (via `valuation` at each
+event's date) and per-interval payment/utilization metrics are derived on read by
+`creditcard.DeriveLimitEvaluation` and never stored.
+
+**Rationale.** In an inflationary/indexed environment, a nominal limit increase
+from UVC devaluation is fundamentally different from a real credit line expansion
+granted for good payment behaviour. Storing typed limit facts preserves the full
+timeline without breaking existing `Card.CreditLimitMinor` readers.
+
+**Alternatives considered.** Mutating `credit_cards.credit_limit_minor` in place —
+loses all history and conflates indexation with real increases. Storing computed
+growth percentages or payment scores — violates TD-052/I8.

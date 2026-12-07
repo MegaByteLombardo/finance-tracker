@@ -140,6 +140,12 @@ func CreateTx(ctx context.Context, exec database.DBTX, accountID int64, in Terms
 	if err := NewRepository(exec).Insert(ctx, card); err != nil {
 		return Card{}, err
 	}
+	if card.CreditLimitMinor != nil {
+		if _, err := insertAndSyncLimitEventTx(ctx, exec, accountID, database.TodayAt(now),
+			*card.CreditLimitMinor, LimitInitial, nil, now); err != nil {
+			return Card{}, err
+		}
+	}
 	return card, nil
 }
 
@@ -167,6 +173,12 @@ func (s *Service) UpdateTerms(ctx context.Context, accountID int64, in TermsInpu
 	}
 	card.CreatedAt, card.UpdatedAt = current.CreatedAt, database.Now()
 	if err := repo.Update(ctx, card); err != nil {
+		return Card{}, err
+	}
+	if err := syncLimitFromTermsUpdateTx(ctx, tx, accountID, current.CreditLimitMinor, card.CreditLimitMinor, s.today()); err != nil {
+		return Card{}, err
+	}
+	if card, err = repo.Get(ctx, accountID); err != nil {
 		return Card{}, err
 	}
 	if err := tx.Commit(); err != nil {

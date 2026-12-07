@@ -257,6 +257,13 @@ const (
 	// That link is optional, and when present the refunds of one expense never
 	// add up to more than it.
 	Refund TransactionType = "REFUND"
+
+	// IndexAdjustment re-expresses the debt of an INDEXED credit card against
+	// an index such as the UVC (TD-097). It carries no category and no payment
+	// method, accepts a non-zero signed movement (negative raises debt;
+	// positive lowers it), updates balances and net worth, and is excluded from
+	// cash flow (ListFlows).
+	IndexAdjustment TransactionType = "INDEX_ADJUSTMENT"
 )
 
 // TransactionTypes lists every valid type, in the order a UI would present
@@ -269,7 +276,7 @@ const (
 // exchange only through RecordExchange and UpdateExchange, never through the
 // income-and-expense use cases.
 func TransactionTypes() []TransactionType {
-	return []TransactionType{Income, Expense, OpeningBalance, Transfer, FXExchange, Refund}
+	return []TransactionType{Income, Expense, OpeningBalance, Transfer, FXExchange, Refund, IndexAdjustment}
 }
 
 // Valid reports whether t is a known transaction type.
@@ -963,6 +970,26 @@ type UpdateOpeningBalanceInput struct {
 	// with no financial effect.
 	Amount string
 
+	EffectiveDate string
+}
+
+// RecordIndexAdjustmentInput is the input to RecordIndexAdjustmentTx (TD-097).
+type RecordIndexAdjustmentInput struct {
+	AccountID int64
+
+	// Amount is a non-zero signed decimal string in the account's currency
+	// (ledger sign: negative raises debt, positive lowers it).
+	Amount string
+
+	Description   *string
+	EffectiveDate string
+}
+
+// UpdateIndexAdjustmentInput is the input to UpdateIndexAdjustmentTx. The
+// account cannot change.
+type UpdateIndexAdjustmentInput struct {
+	Amount        string
+	Description   *string
 	EffectiveDate string
 }
 

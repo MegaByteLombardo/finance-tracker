@@ -4,7 +4,9 @@
 las correcciones del review. **M8.1 está implementado y validado** (migraciones
 00019–00021, TD-088 a TD-091, TD-094 y TD-095). **M8.2 está implementado**
 (migración 00022, TD-092) y pendiente de validación funcional; lo construido está
-en [m8-contract.md](m8-contract.md). Se adoptaron las propuestas del §11 que tocan
+en [m8-contract.md](m8-contract.md). **M8.2+ (ajustes manuales de tarjetas
+indexadas e histórico de límites)** incorpora las migraciones 00023–00024 y
+TD-097–TD-098 sobre M8.2. Se adoptaron las propuestas del §11 que tocan
 a M8.1: `foreign_key_check` en `backup.Validate`. D-11 se aprobó como valor por
 defecto provisional y D-12 se resolvió por la alternativa (ver R1) y está
 construida en M8.2. M8.3–M8.5 no tienen código.
@@ -58,7 +60,7 @@ en las TD-088 y siguientes.
 | D-3 | Métricas cambiarias | APPROVED | Se recalculan en cada lectura. Cada importe expone sus *legs* (fecha, fuente y si son manuales). Nunca se guardan. |
 | D-4 | Beneficio económico confirmado | APPROVED | Solo existe con **evidencia estructural** de financiamiento en USD (R4.4). |
 | D-5 | Asignación de pagos | **RESUELTA AQUÍ** (R2) | Asignación **derivada y determinista** en dos capas: obligaciones y componentes. Solo se persisten **hechos** del banco y **aserciones** del usuario, no resultados. |
-| D-6 | ADJUSTMENT | APPROVED | Pospuesto. |
+| D-6 | ADJUSTMENT | APPROVED (M8.2+) | Se aprueba como `INDEX_ADJUSTMENT` (TD-097) acotado exclusivamente a la re-expresión manual de deuda en tarjetas `INDEXED` (no es un cajón de sastre). |
 | D-7 | Devoluciones | APPROVED WITH CONDITIONS → **resuelta** (R2.5) | Nunca cuentan como pago ni reducen el mínimo. Su efecto sobre el facturado depende de una política explícita por tarjeta (`refund_policy`). |
 | D-8 | Fecha de operación o de contabilización | **RESUELTA AQUÍ** (R7) | `effective_date` = fecha de operación, siempre. La pertenencia a un estado de cuenta se deriva y se corrige con una aserción persistida (`credit_statement_assignments`, M8.2). M8.1 no se bloquea. |
 | D-9 | `network` | APPROVED | Omitido. |
@@ -927,6 +929,20 @@ están actualizados **en el mismo cambio** y tú lo validas funcionalmente.
   - un vencimiento desconocido nunca da OVERDUE;
   - calendario (25, año, febrero, bisiesto);
   - conciliación con aserciones.
+
+### M8.2+ — Ajustes de tarjetas `INDEXED` e histórico de límites
+
+- **Archivos:**
+  - `internal/migrations/00023` (reconstrucción de 12 pasos de `transactions` para añadir `INDEX_ADJUSTMENT`, TD-088) y `00024` (`credit_limit_events` + *backfill* desde `credit_cards`);
+  - `internal/ledger` (`IndexAdjustment`, `RecordIndexAdjustmentTx`, `UpdateIndexAdjustmentTx`, excluido de `ListFlows` M6);
+  - `internal/creditcard` (`limits.go`, `limit_evaluation.go`: historial de límites con motivo explícito, sincronización transaccional con `credit_cards.credit_limit_minor`, evaluación por tramo contra `Standing` M8.2 y tasa FX);
+  - `internal/application` (`RecordIndexAdjustment`, `UpdateCardIndexAdjustment`);
+  - web: `/cards/{id}/index-adjustment`, `/cards/{id}/index-adjustments/{tid}/edit`, `/cards/{id}/limits`;
+  - docs: TD-097, TD-098.
+- **Aceptación:**
+  - solo tarjetas `INDEXED` admiten `INDEX_ADJUSTMENT` (una `NOMINAL` falla con `ErrNotIndexedCard`);
+  - un ajuste de deuda actualiza saldo, disponible, patrimonio y obligaciones/conciliación M8.2 sin entrar en el flujo de caja M6;
+  - `credit_limit_events` separa estrictamente `INCREASE`/`DECREASE` reales de `INDEXATION` y `CORRECTION`, y `credit_cards.credit_limit_minor` coincide siempre con el evento más reciente.
 
 ### M8.3 — FX Benefit Analytics
 

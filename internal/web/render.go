@@ -122,7 +122,7 @@ func NewRenderer(templateFS fs.FS) *Renderer {
 				return "-" + formatAmountString(tx.Exchange.SourceAmountFormatted)
 			}
 			amt := formatAmountString(tx.AmountFormatted)
-			if (tx.Type == TransactionTypeIncome || tx.Type == TransactionTypeRefund) && !strings.HasPrefix(amt, "+") {
+			if (tx.Type == TransactionTypeIncome || tx.Type == TransactionTypeRefund || (tx.Type == TransactionTypeIndexAdjustment && tx.AmountMinor > 0)) && !strings.HasPrefix(amt, "+") {
 				return "+" + amt
 			}
 			return amt
@@ -192,9 +192,10 @@ func NewRenderer(templateFS fs.FS) *Renderer {
 			}
 			return r.Formatted + "%"
 		},
-		"spanishDate": shortSpanishDate,
-		"lower":       strings.ToLower,
-		"upper":       strings.ToUpper,
+		"spanishDate":      shortSpanishDate,
+		"limitReasonLabel": LimitReasonLabel,
+		"lower":            strings.ToLower,
+		"upper":            strings.ToUpper,
 		"seq": func(a, b any) bool {
 			return fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b)
 		},

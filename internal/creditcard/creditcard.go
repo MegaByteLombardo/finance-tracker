@@ -73,6 +73,17 @@ var (
 	// ErrNotACardMovement means an assertion named a transaction that does not
 	// move the statement's card.
 	ErrNotACardMovement = errors.New("the transaction does not move this card")
+
+	// M8.2+: indexed card adjustments and credit limit history.
+
+	// ErrNotIndexedCard means an indexation adjustment was requested on a
+	// NOMINAL card.
+	ErrNotIndexedCard = errors.New("indexation adjustments apply to INDEXED cards only")
+	// ErrLimitEventNotFound means no credit limit event of this card has that id.
+	ErrLimitEventNotFound = errors.New("credit limit event not found")
+	// ErrInvalidLimitEvent means a limit event failed validation (date, amount,
+	// reason or direction).
+	ErrInvalidLimitEvent = errors.New("invalid credit limit event")
 )
 
 // Denomination is what the card's debt is a number of.

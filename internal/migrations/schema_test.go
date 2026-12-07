@@ -112,6 +112,9 @@ func TestTablesHaveExactlyTheExpectedColumns(t *testing.T) {
 		"credit_statement_assignments": {
 			"transaction_id", "statement_id", "created_at",
 		},
+		"credit_limit_events": {
+			"id", "card_account_id", "effective_date", "limit_minor", "reason", "notes", "created_at",
+		},
 	}
 
 	for table, want := range tests {

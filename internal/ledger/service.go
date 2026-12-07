@@ -465,6 +465,12 @@ func amountFor(txType TransactionType, amount string, minorUnit int) (int64, err
 		}
 		return minor, nil
 
+	case IndexAdjustment:
+		if minor == 0 {
+			return 0, fmt.Errorf("%w: an index adjustment must be non-zero", ErrInvalidAmount)
+		}
+		return minor, nil
+
 	case Transfer:
 		// Unreachable: a transfer has two accounts and two signed amounts, so it
 		// never travels through the single-account request this function serves.

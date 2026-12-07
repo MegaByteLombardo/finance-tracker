@@ -52,6 +52,15 @@ type CardService interface {
 	RecordRefund(ctx context.Context, requestKey string, in RecordRefundInput) (TransactionView, error)
 	UpdateRefund(ctx context.Context, id int64, in UpdateRefundInput) (TransactionView, error)
 
+	// M8.2+: manual indexation adjustments on INDEXED cards & credit limit history.
+	RecordIndexAdjustment(ctx context.Context, in RecordIndexAdjustmentInput) (RecordIndexAdjustmentResult, error)
+	UpdateIndexAdjustment(ctx context.Context, id int64, in UpdateIndexAdjustmentInput) (TransactionView, error)
+	LimitEvaluation(ctx context.Context, accountID int64) (CardLimitEvaluationView, error)
+	LimitEvent(ctx context.Context, accountID, eventID int64) (CardLimitEventView, error)
+	RecordLimitChange(ctx context.Context, accountID int64, in CardLimitChangeInput) error
+	UpdateLimitEvent(ctx context.Context, accountID, eventID int64, in CardLimitChangeInput) error
+	DeleteLimitEvent(ctx context.Context, accountID, eventID int64) error
+
 	CardStatementService
 }
 
@@ -201,14 +210,15 @@ type CardMovement struct {
 
 // What a movement is for a card. Inferred, never stored (TD-091).
 const (
-	CardMovementPurchase     = "PURCHASE"
-	CardMovementCharge       = "CHARGE"
-	CardMovementPayment      = "PAYMENT"
-	CardMovementRefund       = "REFUND"
-	CardMovementCashAdvance  = "CASH_ADVANCE"
-	CardMovementOpening      = "OPENING_BALANCE"
-	CardMovementOtherCredit  = "OTHER_CREDIT"
-	CardMovementOtherOutflow = "OTHER_OUTFLOW"
+	CardMovementPurchase        = "PURCHASE"
+	CardMovementCharge          = "CHARGE"
+	CardMovementPayment         = "PAYMENT"
+	CardMovementRefund          = "REFUND"
+	CardMovementCashAdvance     = "CASH_ADVANCE"
+	CardMovementOpening         = "OPENING_BALANCE"
+	CardMovementIndexAdjustment = "INDEX_ADJUSTMENT"
+	CardMovementOtherCredit     = "OTHER_CREDIT"
+	CardMovementOtherOutflow    = "OTHER_OUTFLOW"
 )
 
 // ChargeKinds lists what the issuer can charge as, in the order a form offers
@@ -544,4 +554,132 @@ var (
 	ErrStatementOverlap      = errors.New("the statement's period overlaps another statement of the card")
 	ErrAssertionAfterClosing = errors.New("a movement cannot belong to a statement that closed before it happened")
 	ErrNotACardMovement      = errors.New("the transaction does not move this card")
+
+	// M8.2+ errors.
+	ErrNotIndexedCard     = errors.New("indexation adjustments apply to INDEXED cards only")
+	ErrLimitEventNotFound = errors.New("credit limit event not found")
+	ErrInvalidLimitEvent  = errors.New("invalid credit limit event")
 )
+
+// M8.2+: indexed card adjustments and credit limit history.
+
+// RecordIndexAdjustmentInput records a manual UVC/devaluation adjustment of
+// the credit limit, the debt balance, or both on an INDEXED card.
+type RecordIndexAdjustmentInput struct {
+	RequestKey    string
+	CardAccountID int64
+	EffectiveDate string
+	NewLimit      *string
+	DebtMode      string
+	DebtAmount    *string
+	Notes         *string
+}
+
+// RecordIndexAdjustmentResult identifies what RecordIndexAdjustment created.
+type RecordIndexAdjustmentResult struct {
+	RecordedLimit bool
+	TransactionID int64
+}
+
+// UpdateIndexAdjustmentInput corrects an existing INDEX_ADJUSTMENT movement.
+type UpdateIndexAdjustmentInput struct {
+	Amount        string
+	Description   *string
+	EffectiveDate string
+}
+
+// CardLimitChangeInput records or updates a credit limit event.
+type CardLimitChangeInput struct {
+	EffectiveDate string
+	Limit         string
+	Reason        string
+	Notes         *string
+}
+
+// CardLimitEventView is one recorded limit change, formatted for display.
+type CardLimitEventView struct {
+	ID             int64
+	EffectiveDate  time.Time
+	LimitFormatted string
+	Reason         string
+	ReasonLabel    string
+	IsReal         bool
+	IsIndexation   bool
+	Notes          *string
+}
+
+// CardLimitIntervalView pairs one limit event with growth and prior-period
+// payment/utilization metrics derived by internal/creditcard.
+type CardLimitIntervalView struct {
+	Event CardLimitEventView
+
+	HasBaseEquivalent       bool
+	BaseEquivalentFormatted string
+	HasPrevious             bool
+	DaysSincePrev           int
+	DeltaFormatted          string
+	DeltaPositive           bool
+	DeltaRatio              Ratio
+	HasBaseDelta            bool
+	BaseDeltaFormatted      string
+	BaseDeltaPositive       bool
+
+	CyclesClosed      int
+	CyclesPaid        int
+	CyclesMinimumMet  int
+	CyclesOverdue     int
+	PaymentsCount     int
+	PaymentsFormatted string
+	PeakUtilization   Ratio
+}
+
+// CardLimitEvaluationView is the /cards/{id}/limits view model.
+type CardLimitEvaluationView struct {
+	Card             CreditCardView
+	BaseCurrencyCode string
+	HasHistory       bool
+
+	InitialLimitFormatted      string
+	HasInitialBase             bool
+	InitialBaseFormatted       string
+	CurrentLimitFormatted      string
+	HasCurrentBase             bool
+	CurrentBaseFormatted       string
+	RealNetGrowthFormatted     string
+	RealNetGrowthPositive      bool
+	HasRealNetGrowthBase       bool
+	RealNetGrowthBaseFormatted string
+	RealNetGrowthBasePositive  bool
+	RealIncreaseCount          int
+	IndexationCount            int
+	AvgDaysBetweenReal         int
+	HasAvgDaysBetweenReal      bool
+	DaysSinceLastReal          int
+	HasDaysSinceLastReal       bool
+
+	// Intervals are returned newest-first for table display.
+	Intervals []CardLimitIntervalView
+}
+
+// LimitReasons lists all limit change reasons a UI can display or select.
+func LimitReasons() []string {
+	return []string{"INITIAL", "INCREASE", "DECREASE", "INDEXATION", "CORRECTION"}
+}
+
+// LimitReasonLabel names a limit change reason in Spanish for screens.
+func LimitReasonLabel(reason string) string {
+	switch reason {
+	case "INITIAL":
+		return "Límite inicial"
+	case "INCREASE":
+		return "Aumento de límite"
+	case "DECREASE":
+		return "Reducción de límite"
+	case "INDEXATION":
+		return "Ajuste por indexación"
+	case "CORRECTION":
+		return "Corrección"
+	default:
+		return reason
+	}
+}

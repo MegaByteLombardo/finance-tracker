@@ -9,15 +9,17 @@ import (
 	"github.com/MegaByteLombardo/finance-tracker/internal/creditcard"
 	"github.com/MegaByteLombardo/finance-tracker/internal/ledger"
 	"github.com/MegaByteLombardo/finance-tracker/internal/money"
+	"github.com/MegaByteLombardo/finance-tracker/internal/valuation"
 	"github.com/MegaByteLombardo/finance-tracker/internal/web"
 )
 
 // cardAdapter is M8.1. Every write goes through internal/application, which
 // commits the ledger's rows with the card's and with the request key.
 type cardAdapter struct {
-	svc    *creditcard.Service
-	ledger *ledger.Service
-	app    *application.Service
+	svc       *creditcard.Service
+	ledger    *ledger.Service
+	app       *application.Service
+	valuation *valuation.Service
 }
 
 var _ web.CardService = (*cardAdapter)(nil)
@@ -219,6 +221,9 @@ func toCardMovement(cardID int64, v ledger.TransactionView, charges map[int64]cr
 	case ledger.OpeningBalance:
 		m.Kind, m.KindLabel = web.CardMovementOpening, "Saldo inicial"
 		m.AmountFormatted, m.Credit = v.AmountFormatted, v.AmountMinor > 0
+	case ledger.IndexAdjustment:
+		m.Kind, m.KindLabel = web.CardMovementIndexAdjustment, "Ajuste por indexación"
+		m.AmountFormatted, m.Credit = v.AmountFormatted, v.AmountMinor > 0
 	case ledger.Transfer:
 		if v.Transfer != nil && v.Transfer.DestinationAccountID == cardID {
 			m.Kind, m.KindLabel = web.CardMovementPayment, "Pago desde "+v.Transfer.SourceAccountName
@@ -284,6 +289,12 @@ func TranslateCardError(err error) error {
 		return translateError(web.ErrAssertionAfterClosing, err)
 	case errors.Is(err, creditcard.ErrNotACardMovement):
 		return translateError(web.ErrNotACardMovement, translateError(web.ErrNotFound, err))
+	case errors.Is(err, creditcard.ErrNotIndexedCard):
+		return translateError(web.ErrNotIndexedCard, err)
+	case errors.Is(err, creditcard.ErrLimitEventNotFound):
+		return translateError(web.ErrLimitEventNotFound, translateError(web.ErrNotFound, err))
+	case errors.Is(err, creditcard.ErrInvalidLimitEvent):
+		return translateError(web.ErrInvalidLimitEvent, translateError(web.ErrInvalidInput, err))
 	case errors.Is(err, account.ErrNatureChange):
 		return translateError(web.ErrNatureChange, err)
 	}

@@ -48,6 +48,7 @@ var tableIntroducedAt = map[string]int64{
 
 	"credit_statements":            22,
 	"credit_statement_assignments": 22,
+	"credit_limit_events":          24,
 }
 
 // ExpectedTables returns the business tables a database at the given schema

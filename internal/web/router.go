@@ -141,6 +141,16 @@ func NewRouter(logger *slog.Logger, svcs *Services, cfg Config) http.Handler {
 	mux.HandleFunc("POST /cards/{id}/statements/{sid}", handleUpdateCardStatement(logger, renderer, svcs))
 	mux.HandleFunc("GET /cards/{id}/statements/{sid}/reconcile", handleReconcileCardStatement(logger, renderer, svcs))
 	mux.HandleFunc("POST /cards/{id}/statements/{sid}/assertions", handleAssertMembership(logger, svcs))
+	// M8.2+: indexed card manual adjustments and credit limit history.
+	mux.HandleFunc("GET /cards/{id}/index-adjustment", handleNewCardIndexAdjustment(logger, renderer, svcs))
+	mux.HandleFunc("POST /cards/{id}/index-adjustment", handleRecordCardIndexAdjustment(logger, renderer, svcs))
+	mux.HandleFunc("GET /cards/{id}/index-adjustments/{tid}/edit", handleEditCardIndexAdjustment(logger, renderer, svcs))
+	mux.HandleFunc("POST /cards/{id}/index-adjustments/{tid}", handleUpdateCardIndexAdjustment(logger, renderer, svcs))
+	mux.HandleFunc("GET /cards/{id}/limits", handleCardLimits(logger, renderer, svcs))
+	mux.HandleFunc("POST /cards/{id}/limits", handleRecordCardLimit(logger, renderer, svcs))
+	mux.HandleFunc("GET /cards/{id}/limits/{eid}/edit", handleEditCardLimit(logger, renderer, svcs))
+	mux.HandleFunc("POST /cards/{id}/limits/{eid}", handleUpdateCardLimit(logger, renderer, svcs))
+	mux.HandleFunc("POST /cards/{id}/limits/{eid}/delete", handleDeleteCardLimit(logger, svcs))
 
 	// Refunds (M8.1): money given back for an expense, on any account. Never
 	// income. Recorded and corrected only here.

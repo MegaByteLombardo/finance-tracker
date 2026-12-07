@@ -400,7 +400,12 @@ func New(db *sql.DB, backups *backup.Service, rates *fx.Service) *web.Services {
 		Savings: &savingsAdapter{svc: savingsService},
 
 		// M8.1. Credit cards: every write through the application workflows.
-		Cards: &cardAdapter{svc: creditcard.NewService(db), ledger: ledgerService, app: applicationService},
+		Cards: &cardAdapter{
+			svc:       creditcard.NewService(db),
+			ledger:    ledgerService,
+			app:       applicationService,
+			valuation: valuationService,
+		},
 	}
 }
 
