@@ -118,7 +118,7 @@ func handleMobileAccounts(logger *slog.Logger, renderer *Renderer, svcs *Service
 				AccountID:        acct.ID,
 				AccountName:      acct.Name,
 				AccountType:      string(acct.Type),
-				AccountTypeLabel: accountTypeFriendlyLabel(acct),
+				AccountTypeLabel: accountTypeFriendlyLabelLang(LangFromRequest(r), acct),
 				Institution:      inst,
 				CurrencyCode:     acct.CurrencyCode,
 				BalanceFormatted: balFormatted,

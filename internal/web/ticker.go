@@ -71,18 +71,7 @@ type TickerCatalogueEntry struct {
 // order refers to these keys; a key it does not know is ignored, and a group it
 // has never seen is shown at the end.
 func TickerCatalogue() []TickerCatalogueEntry {
-	return []TickerCatalogueEntry{
-		{"NWTH", "Patrimonio", "Patrimonio consolidado de hoy y su cambio en el mes."},
-		{"DEBT", "Deuda", "Lo que se debe en tarjetas de crédito, hoy."},
-		{"CFLOW", "Flujo de caja", "Ingresos menos gastos del mes en curso."},
-		{"SRATE", "Tasa de ahorro", "Proporción del ingreso del mes que no se gastó."},
-		{"BURN", "Gasto diario", "Gasto promedio por día del mes en curso."},
-		{"FX", "Tasas de referencia", "Las tasas que valoran hoy el patrimonio."},
-		{"CASH", "Saldo por divisa", "Lo que hay en cada moneda, sin convertir."},
-		{"FUND", "Fondo de ahorro", "Dinero reservado en el fondo de ahorro (USD)."},
-		{"CAT", "Categorías", "Las tres categorías de gasto que más se movieron en el mes."},
-		{"TX", "Movimientos recientes", "Las últimas ocho transacciones."},
-	}
+	return tickerCatalogueLang(DefaultLang)
 }
 
 // TickerView is the tape's content. Empty means there is nothing to show at all.
@@ -126,10 +115,11 @@ func handleTicker(logger *slog.Logger, renderer *Renderer, svcs *Services) http.
 // (GET /settings/ticker).
 func handleTickerSettings(logger *slog.Logger, renderer *Renderer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		lang := LangFromRequest(r)
 		pageData := PageData{
-			Title:     "Ticker",
+			Title:     T(lang, "ticker.title"),
 			ActiveNav: NavSettings,
-			Data:      TickerSettingsView{Catalogue: TickerCatalogue()},
+			Data:      TickerSettingsView{Catalogue: tickerCatalogueLang(lang)},
 		}
 		if err := renderer.RenderPage(w, r, http.StatusOK, "settings/ticker.html", pageData); err != nil {
 			logger.Error("rendering the ticker settings", slog.Any("error", err))
@@ -139,6 +129,7 @@ func handleTickerSettings(logger *slog.Logger, renderer *Renderer) http.HandlerF
 
 func loadTicker(r *http.Request, logger *slog.Logger, svcs *Services) TickerView {
 	ctx := r.Context()
+	lang := LangFromRequest(r)
 	groups := map[string][]TickerItem{}
 
 	if svcs.Analytics != nil {
@@ -151,7 +142,7 @@ func loadTicker(r *http.Request, logger *slog.Logger, svcs *Services) TickerView
 		if err != nil {
 			logger.Warn("loading the ticker's month", slog.Any("error", err))
 		} else {
-			tickerRecapGroups(groups, recap)
+			tickerRecapGroups(groups, recap, lang)
 		}
 	}
 
@@ -170,12 +161,12 @@ func loadTicker(r *http.Request, logger *slog.Logger, svcs *Services) TickerView
 		logger.Warn("loading the ticker's transactions", slog.Any("error", err))
 	} else {
 		for _, tx := range txs {
-			groups["TX"] = append(groups["TX"], tickerTransaction(tx))
+			groups["TX"] = append(groups["TX"], tickerTransactionLang(tx, lang))
 		}
 	}
 
 	var view TickerView
-	for _, entry := range TickerCatalogue() {
+	for _, entry := range tickerCatalogueLang(lang) {
 		if items := groups[entry.Key]; len(items) > 0 {
 			view.Groups = append(view.Groups, TickerGroup{Key: entry.Key, Items: items})
 		}
@@ -185,7 +176,7 @@ func loadTicker(r *http.Request, logger *slog.Logger, svcs *Services) TickerView
 
 // tickerRecapGroups reads the month in progress. Closing is the net worth at
 // the close of today, with its breakdown and the rates that valued it.
-func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
+func tickerRecapGroups(groups map[string][]TickerItem, recap Recap, lang Lang) {
 	worth := recap.Closing
 	base := worth.BaseCurrencyCode
 	if len(worth.Accounts) == 0 {
@@ -199,7 +190,7 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 	}
 	nwth.Delta, nwth.Arrow, nwth.Tone = tickerChange(recap.Change, false)
 	if !worth.Complete {
-		nwth.Note = "PARCIAL"
+		nwth.Note = T(lang, "ticker.note.partial")
 	}
 	groups["NWTH"] = []TickerItem{nwth}
 
@@ -210,7 +201,7 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 				Tone: TickerToneNeutral, Href: "/cards",
 			}
 			if !worth.Complete {
-				debt.Note = "PARCIAL"
+				debt.Note = T(lang, "ticker.note.partial")
 			}
 			groups["DEBT"] = []TickerItem{debt}
 			break
@@ -222,7 +213,7 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 	cflow.Delta, cflow.Arrow, cflow.Tone = tickerChange(recap.NetCashFlowChange, false)
 	cflow.ValueTone = tickerSignTone(cf.NetMinor)
 	if !cf.Complete {
-		cflow.Note = "PARCIAL"
+		cflow.Note = T(lang, "ticker.note.partial")
 	}
 	groups["CFLOW"] = []TickerItem{cflow}
 
@@ -237,7 +228,7 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 	groups["SRATE"] = []TickerItem{srate}
 
 	burn := TickerItem{
-		Code: "BURN", Value: formatAmountString(recap.ExpenseDailyAverageFormatted), Unit: recap.BaseCurrencyCode + "/día", Href: "/recap",
+		Code: "BURN", Value: formatAmountString(recap.ExpenseDailyAverageFormatted), Unit: recap.BaseCurrencyCode + T(lang, "ticker.unit.per_day"), Href: "/recap",
 	}
 	if burn.Value == "" {
 		burn.Value, burn.Unit = "—", ""
@@ -258,8 +249,14 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 				continue
 			}
 			seen[leg.Pair] = true
+			fxNote := strings.ToUpper(leg.SourceLabel)
+			if leg.Source == RateSourceBCVOfficial {
+				fxNote = "BCV"
+			} else if leg.Source == RateSourceManual {
+				fxNote = "MANUAL"
+			}
 			groups["FX"] = append(groups["FX"], TickerItem{
-				Code: leg.Pair, Value: formatAmountString(leg.RateShort), Note: strings.ToUpper(leg.SourceLabel),
+				Code: leg.Pair, Value: formatAmountString(leg.RateShort), Note: fxNote,
 				Tone: TickerToneNeutral, Href: "/settings/exchange-rates",
 			})
 		}
@@ -289,7 +286,7 @@ func tickerRecapGroups(groups map[string][]TickerItem, recap Recap) {
 		case DirectionDown:
 			item.Arrow, item.Tone = TickerArrowDown, TickerToneGood
 		case DirectionNew:
-			item.Arrow, item.Tone, item.Note = TickerArrowUp, TickerToneBad, "NUEVA"
+			item.Arrow, item.Tone, item.Note = TickerArrowUp, TickerToneBad, T(lang, "ticker.note.new")
 		case DirectionGone:
 			item.Arrow, item.Tone = TickerArrowDown, TickerToneGood
 		case DirectionSame, DirectionUnknown:
@@ -373,6 +370,10 @@ func tickerSignedRatio(r Ratio) string {
 // shape. Each type it knows is named; anything else is shown neutrally, never
 // mistaken for one of them (TD-045).
 func tickerTransaction(tx TransactionView) TickerItem {
+	return tickerTransactionLang(tx, DefaultLang)
+}
+
+func tickerTransactionLang(tx TransactionView, lang Lang) TickerItem {
 	item := TickerItem{
 		Code: "TX",
 		Href: "/transactions/" + strconv.FormatInt(tx.ID, 10) + "/edit",
@@ -392,14 +393,14 @@ func tickerTransaction(tx TransactionView) TickerItem {
 	case TransactionTypeRefund:
 		item.Value, item.Unit, item.Tone = tickerSigned(tx.AmountFormatted, tx.AmountMinor), tx.CurrencyCode, TickerToneGood
 		if item.Note == "" {
-			item.Note = "REEMBOLSO"
+			item.Note = T(lang, "ticker.note.refund")
 		}
 	case TransactionTypeExpense:
 		item.Value, item.Unit, item.Tone = formatAmountString(tx.AmountFormatted), tx.CurrencyCode, TickerToneBad
 	case TransactionTypeOpeningBalance:
-		item.Value, item.Unit, item.Note = formatAmountString(tx.AmountFormatted), tx.CurrencyCode, "SALDO INICIAL"
+		item.Value, item.Unit, item.Note = formatAmountString(tx.AmountFormatted), tx.CurrencyCode, T(lang, "ticker.note.opening")
 	case TransactionTypeIndexAdjustment:
-		item.Value, item.Unit, item.Note = tickerSigned(tx.AmountFormatted, tx.AmountMinor), tx.CurrencyCode, "INDEXACIÓN"
+		item.Value, item.Unit, item.Note = tickerSigned(tx.AmountFormatted, tx.AmountMinor), tx.CurrencyCode, T(lang, "ticker.note.indexation")
 		if tx.AmountMinor < 0 {
 			item.Tone = TickerToneBad
 		} else {
@@ -407,7 +408,7 @@ func tickerTransaction(tx TransactionView) TickerItem {
 		}
 	case TransactionTypeTransfer:
 		item.Href = "/transfers/" + strconv.FormatInt(tx.ID, 10) + "/edit"
-		item.Note = "TRANSFERENCIA"
+		item.Note = T(lang, "ticker.note.transfer")
 		if tx.Transfer != nil {
 			item.Value, item.Unit = formatAmountString(tx.Transfer.AmountFormatted), tx.CurrencyCode
 			if label == "" {
@@ -416,7 +417,7 @@ func tickerTransaction(tx TransactionView) TickerItem {
 		}
 	case TransactionTypeFXExchange:
 		item.Href = "/exchanges/" + strconv.FormatInt(tx.ID, 10) + "/edit"
-		item.Note = "CAMBIO"
+		item.Note = T(lang, "ticker.note.exchange")
 		if tx.Exchange != nil {
 			item.Value = formatAmountString(tx.Exchange.SourceAmountFormatted) + " " + tx.Exchange.SourceCurrencyCode +
 				" → " + formatAmountString(tx.Exchange.DestinationAmountFormatted)

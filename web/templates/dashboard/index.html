@@ -1,34 +1,24 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Dashboard</h1>
-    <p class="page-subtitle">Patrimonio neto, su evolución, el flujo de caja y el gasto del período</p>
+    <h1>{{ t "dashboard.title" }}</h1>
+    <p class="page-subtitle">{{ t "dashboard.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/accounts/new" class="btn btn-secondary">+ New Account</a>
-    <a href="/transactions/new" class="btn btn-primary">+ Record Transaction</a>
+    <a href="/accounts/new" class="btn btn-secondary">{{ t "dashboard.new_account" }}</a>
+    <a href="/transactions/new" class="btn btn-primary">{{ t "dashboard.record_tx" }}</a>
   </div>
 </div>
 
 {{ if not .HasCategories }}
 <div class="alert alert-warning" role="alert">
   <div>
-    <strong>Getting started:</strong> Create at least one income and expense category before recording transactions.
-    <a href="/categories/new" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">Create category &rarr;</a>
+    <strong>{{ t "dashboard.getting_started" }}</strong> {{ t "dashboard.getting_started_text" }}
+    <a href="/categories/new" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">{{ t "dashboard.create_category" }} &rarr;</a>
   </div>
 </div>
 {{ end }}
 
-<!-- Everything in this block is computed by internal/analytics and internal/valuation
-     on every request, from the ledger and the stored reference rates. Nothing is
-     stored or cached, and nothing here adds anything up. The period selector swaps
-     only this block (htmx selects it out of the full page), so a deep link to
-     ?period=90D renders exactly what a click does.
-
-     Layout (TD-071): row 1 is the summary, row 2 the evolution beside the
-     accounts, row 3 the currencies beside the cash flow, row 4 the recent
-     movements at full width. Every headline figure sits in an .lcd
-     readout whose value line never wraps; fit.js shrinks it if it would overflow. -->
 <div id="dashboard-analytics" class="dash">
   {{ if .NetWorthError }}
   <div class="alert alert-warning" role="alert">{{ .NetWorthError }}</div>
@@ -36,72 +26,72 @@
   {{ $a := .Analytics }}
   {{ $base := .NetWorth.BaseCurrencyCode }}
 
-  <nav class="dash-periods" aria-label="Período">
+  <nav class="dash-periods" aria-label="{{ t "dashboard.period_aria" }}">
     <span class="dash-period-keys">
       {{ range .Periods }}
       <a href="{{ .URL }}" class="dash-period{{ if .Active }} is-active{{ end }}"
          {{ if .Active }}aria-current="true"{{ end }}
          hx-get="{{ .URL }}" hx-select="#dashboard-analytics" hx-target="#dashboard-analytics"
-         hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+         hx-swap="outerHTML" hx-push-url="true">{{ presetLabel .Preset }}</a>
       {{ end }}
     </span>
     <span class="dash-period-range">
-      {{ spanishDate $a.PeriodFrom }} → {{ spanishDate $a.PeriodTo }}
-      {{ if $a.HasPrevious }}· comparado con {{ spanishDate $a.PreviousFrom }} → {{ spanishDate $a.PreviousTo }}{{ end }}
+      {{ shortDate $a.PeriodFrom }} → {{ shortDate $a.PeriodTo }}
+      {{ if $a.HasPrevious }}· {{ t "dashboard.compared_with" }} {{ shortDate $a.PreviousFrom }} → {{ shortDate $a.PreviousTo }}{{ end }}
     </span>
   </nav>
 
   <!-- Row 1: net worth and indicators -->
-  <section class="dash-top" aria-label="Indicadores">
+  <section class="dash-top" aria-label="{{ t "dashboard.indicators_aria" }}">
     <article class="card dash-kpi dash-kpi-main" aria-labelledby="net-worth-title">
       <h2 id="net-worth-title" class="dash-kpi-label">
-        Patrimonio neto
-        {{ if not .NetWorth.Complete }}<span class="badge badge-warning">incompleto</span>{{ end }}
+        {{ t "dashboard.net_worth" }}
+        {{ if not .NetWorth.Complete }}<span class="badge badge-warning">{{ t "common.incomplete" }}</span>{{ end }}
       </h2>
       <div class="lcd">
         <span class="lcd-value lcd-value-xl" data-fit>{{ formatAmount .NetWorth.TotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span>
-        {{ if not .NetWorth.Complete }}<span class="lcd-caption">(parcial)</span>{{ end }}
+        {{ if not .NetWorth.Complete }}<span class="lcd-caption">({{ t "common.partial" }})</span>{{ end }}
       </div>
       {{ if $a.Change.Defined }}
       <p class="dash-kpi-change">
         <span class="dash-chip {{ if $a.Change.IsPositive }}is-up{{ else if $a.Change.IsNegative }}is-down{{ end }}">{{ signedChange $a.Change }} {{ $base }}</span>
         <span class="dash-chip {{ if $a.Change.IsPositive }}is-up{{ else if $a.Change.IsNegative }}is-down{{ end }}">{{ signedRatio $a.Change.Percent }}</span>
-        <span class="text-muted">{{ $a.Preset.Description }}</span>
+        <span class="text-muted">{{ presetDesc $a.Preset }}</span>
       </p>
       {{ else }}
-      <p class="dash-kpi-change text-muted">{{ $a.Change.UnavailableMessage }}</p>
+      <p class="dash-kpi-change text-muted">{{ changeUnavailable $a.Change }}</p>
       {{ end }}
       <p class="dash-kpi-meta">
-        Base: {{ $base }}{{ if not .NetWorth.RatesAsOf.IsZero }} · Tasas al {{ formatDate .NetWorth.RatesAsOf }}{{ end }}
+        {{ t "dashboard.base" }} {{ $base }}{{ if not .NetWorth.RatesAsOf.IsZero }} · {{ t "dashboard.rates_as_of" }} {{ formatDate .NetWorth.RatesAsOf }}{{ end }}
       </p>
     </article>
 
     <div class="dash-kpis">
       <article class="card dash-kpi">
-        <h2 class="dash-kpi-label">Ingresos</h2>
+        <h2 class="dash-kpi-label">{{ t "common.income_pl" }}</h2>
         <div class="lcd"><span class="lcd-value amount-income" data-fit>{{ formatAmount $a.CashFlow.IncomeFormatted }}<span class="lcd-unit">{{ $base }}</span></span></div>
-        <p class="dash-kpi-meta">{{ $a.Preset.Description }}</p>
+        <p class="dash-kpi-meta">{{ presetDesc $a.Preset }}</p>
       </article>
 
       <article class="card dash-kpi">
-        <h2 class="dash-kpi-label">Egresos</h2>
+        <h2 class="dash-kpi-label">{{ t "common.expense_pl" }}</h2>
         <div class="lcd"><span class="lcd-value amount-expense" data-fit>{{ formatAmount $a.CashFlow.ExpenseFormatted }}<span class="lcd-unit">{{ $base }}</span></span></div>
-        <p class="dash-kpi-meta">{{ $a.Preset.Description }}</p>
+        <p class="dash-kpi-meta">{{ presetDesc $a.Preset }}</p>
       </article>
 
       <article class="card dash-kpi">
-        <h2 class="dash-kpi-label">Flujo neto</h2>
+        <h2 class="dash-kpi-label">{{ t "dashboard.net_cash_flow" }}</h2>
         <div class="lcd"><span class="lcd-value {{ if isNegative $a.CashFlow.NetMinor }}amount-expense{{ else }}amount-income{{ end }}" data-fit>{{ formatAmount $a.CashFlow.NetFormatted }}<span class="lcd-unit">{{ $base }}</span></span></div>
-        <p class="dash-kpi-meta">{{ $a.CashFlow.TransactionCount }} transacciones</p>
+        <p class="dash-kpi-meta">{{ $a.CashFlow.TransactionCount }} {{ t "dashboard.tx_count" }}</p>
       </article>
 
       <article class="card dash-kpi">
-        <h2 class="dash-kpi-label">Tasa de ahorro</h2>
+        <h2 class="dash-kpi-label">{{ t "dashboard.savings_rate" }}</h2>
         <div class="lcd"><span class="lcd-value" data-fit>{{ ratio $a.CashFlow.SavingsRate }}</span></div>
         <p class="dash-kpi-meta">
           {{ if not $a.CashFlow.SavingsRate.Defined }}
-            {{ if not $a.CashFlow.Complete }}(faltan tasas){{ else }}(sin ingresos){{ end }}
-          {{ else }}Flujo neto sobre ingresos{{ end }}
+            {{ if not $a.CashFlow.Complete }}{{ t "dashboard.missing_rates_paren" }}{{ else }}{{ t "dashboard.no_income_paren" }}{{ end }}
+          {{ else }}{{ t "dashboard.net_over_income" }}{{ end }}
         </p>
       </article>
     </div>
@@ -110,11 +100,11 @@
   {{ if not $a.CashFlow.Complete }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>El flujo de caja está incompleto:</strong>
+      <strong>{{ t "dashboard.cf_incomplete_title" }}</strong>
       {{ range $a.CashFlow.Missing }}
-      no hay tasa para valorar {{ if .IncomeMinor }}{{ formatAmount .IncomeFormatted }} {{ .CurrencyCode }} de ingresos{{ end }}{{ if and .IncomeMinor .ExpenseMinor }} y {{ end }}{{ if .ExpenseMinor }}{{ formatAmount .ExpenseFormatted }} {{ .CurrencyCode }} de egresos{{ end }} en su fecha.
+      {{ t "dashboard.cf_missing_prefix" }} {{ if .IncomeMinor }}{{ formatAmount .IncomeFormatted }} {{ .CurrencyCode }} {{ t "dashboard.cf_missing_income" }}{{ end }}{{ if and .IncomeMinor .ExpenseMinor }}{{ t "dashboard.cf_missing_and" }}{{ end }}{{ if .ExpenseMinor }}{{ formatAmount .ExpenseFormatted }} {{ .CurrencyCode }} {{ t "dashboard.cf_missing_expense" }}{{ end }} {{ t "dashboard.cf_missing_suffix" }}
       {{ end }}
-      <a href="/settings/exchange-rates" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">Agregar tasa &rarr;</a>
+      <a href="/settings/exchange-rates" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">{{ t "dashboard.add_rate" }} &rarr;</a>
     </div>
   </div>
   {{ end }}
@@ -122,12 +112,11 @@
   {{ if not .NetWorth.Complete }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>Este total está incompleto:</strong>
+      <strong>{{ t "dashboard.nw_incomplete_title" }}</strong>
       {{ range .NetWorth.Missing }}
-      Falta una tasa {{ .FromCurrencyCode }} → {{ .ToCurrencyCode }} para valorar
-      {{ .BalanceFormatted }} {{ .FromCurrencyCode }}.
+      {{ tf "dashboard.nw_missing_rate" .FromCurrencyCode .ToCurrencyCode .BalanceFormatted .FromCurrencyCode }}
       {{ end }}
-      <a href="/settings/exchange-rates" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">Agregar tasa &rarr;</a>
+      <a href="/settings/exchange-rates" style="margin-left: 8px; font-weight: 600; text-decoration: underline;">{{ t "dashboard.add_rate" }} &rarr;</a>
     </div>
   </div>
   {{ end }}
@@ -135,33 +124,31 @@
   {{ if .NetWorth.ArchivedWithBalance }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>{{ .NetWorth.ArchivedWithBalance }} {{ if eq .NetWorth.ArchivedWithBalance 1 }}cuenta archivada conserva{{ else }}cuentas archivadas conservan{{ end }} saldo.</strong>
-      Archivar una cuenta solo la oculta: su dinero sigue contando en el patrimonio.
+      <strong>{{ if eq .NetWorth.ArchivedWithBalance 1 }}{{ tf "dashboard.archived_bal_one" .NetWorth.ArchivedWithBalance }}{{ else }}{{ tf "dashboard.archived_bal_many" .NetWorth.ArchivedWithBalance }}{{ end }}</strong>
+      {{ t "dashboard.archived_bal_note" }}
     </div>
   </div>
   {{ end }}
 
   <!-- Row 2: evolution beside the accounts -->
   <div class="dash-mid">
-    <!-- History. The card has its own period (?chart=): its selector swaps only
-         this card, so moving the chart leaves every figure around it alone. -->
     {{ with .History }}
     <section id="nw-history" class="card dash-section nw-card" aria-labelledby="history-title">
       <div class="card-header nw-card-header">
         <div class="nw-card-title">
-          <h2 id="history-title" class="card-title">Evolución del patrimonio</h2>
+          <h2 id="history-title" class="card-title">{{ t "dashboard.evolution_title" }}</h2>
           {{ if .Available }}
           <span class="nw-card-range">
-            {{ spanishDate .From }} → {{ spanishDate .To }} · al cierre de cada día · {{ .CurrencyCode }}
+            {{ shortDate .From }} → {{ shortDate .To }} · {{ t "dashboard.at_close_of_day" }} · {{ .CurrencyCode }}
           </span>
           {{ end }}
         </div>
-        <nav class="nw-periods" aria-label="Período de la gráfica">
+        <nav class="nw-periods" aria-label="{{ t "dashboard.chart_period_aria" }}">
           {{ range .Periods }}
           <a href="{{ .URL }}" class="dash-period{{ if .Active }} is-active{{ end }}"
              {{ if .Active }}aria-current="true"{{ end }}
              hx-get="{{ .URL }}" hx-select="#nw-history" hx-target="#nw-history"
-             hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+             hx-swap="outerHTML" hx-push-url="true">{{ presetLabel .Preset }}</a>
           {{ end }}
         </nav>
       </div>
@@ -172,9 +159,9 @@
           <span class="dash-chip {{ if .Change.IsPositive }}is-up{{ else if .Change.IsNegative }}is-down{{ end }}">
             {{ signedChange .Change }} {{ .CurrencyCode }}{{ if .Change.Percent.Defined }} ({{ signedRatio .Change.Percent }}){{ end }}
           </span>
-          <span class="text-muted">en {{ .Preset.Description }}</span>
+          <span class="text-muted">{{ t "dashboard.in_period" }} {{ presetDesc .Preset }}</span>
           {{ else }}
-          <span class="text-muted">Variación en {{ .Preset.Description }}: {{ .Change.UnavailableMessage }}</span>
+          <span class="text-muted">{{ t "dashboard.variation_in" }} {{ presetDesc .Preset }}: {{ changeUnavailable .Change }}</span>
           {{ end }}
         </p>
         <div class="lcd">
@@ -182,30 +169,26 @@
         </div>
         {{ if or .IncompleteDays .Gaps }}
         <p class="dash-note">
-          <span class="badge badge-warning">huecos</span>
+          <span class="badge badge-warning">{{ t "dashboard.gaps_badge" }}</span>
           {{ if .IncompleteDays }}
-          Faltan tasas históricas para {{ .IncompleteDays }} {{ if eq .IncompleteDays 1 }}día{{ else }}días{{ end }} del período;
-          esos días no se dibujan en lugar de mostrar un total parcial.
+          {{ if eq .IncompleteDays 1 }}{{ t "dashboard.gaps_missing_one" }}{{ else }}{{ tf "dashboard.gaps_missing_many" .IncompleteDays }}{{ end }}
           {{ end }}
           {{ if .OpeningIncomplete }}
-          Falta la tasa del {{ spanishDate .OpeningDate }}, el cierre anterior al período desde el que se mide la variación.
+          {{ tf "dashboard.opening_missing" (shortDate .OpeningDate) }}
           {{ end }}
-          {{ if not .Gaps }}<a href="/settings/exchange-rates">Cargar tasas pasadas &rarr;</a>{{ end }}
+          {{ if not .Gaps }}<a href="/settings/exchange-rates">{{ t "dashboard.load_past_rates" }} &rarr;</a>{{ end }}
         </p>
         {{ if .Gaps }}
         <ul class="dash-gaps">
           {{ range .Gaps }}
           <li>
             <strong>{{ .PairLabel }}</strong>:
-            {{ if .SingleDay }}{{ spanishDate .From }}{{ else }}del {{ spanishDate .From }} al {{ spanishDate .To }} ({{ .Days }} días){{ end }}
-            &middot; <a href="{{ .FormURL }}">Cargar tasa del {{ spanishDate .From }} &rarr;</a>
+            {{ if .SingleDay }}{{ shortDate .From }}{{ else }}{{ tf "dashboard.from_to_days" (shortDate .From) (shortDate .To) .Days }}{{ end }}
+            &middot; <a href="{{ .FormURL }}">{{ tf "dashboard.load_rate_on" (shortDate .From) }} &rarr;</a>
           </li>
           {{ end }}
         </ul>
-        <p class="dash-note text-muted">
-          Una tasa con fecha valor en el primer día de cada rango basta para cubrirlo entero:
-          se aplica la más reciente en o antes de cada día. Cargar la de cada día lo hace más preciso.
-        </p>
+        <p class="dash-note text-muted">{{ t "dashboard.gaps_hint" }}</p>
         {{ end }}
         {{ end }}
         {{ else }}
@@ -217,14 +200,12 @@
 
     <section class="card dash-section" aria-labelledby="by-account-title">
       <div class="card-header">
-        <h2 id="by-account-title" class="card-title">Por cuenta</h2>
-        <a href="/accounts" class="dash-section-meta">Ver cuentas &rarr;</a>
+        <h2 id="by-account-title" class="card-title">{{ t "dashboard.by_account" }}</h2>
+        <a href="/accounts" class="dash-section-meta">{{ t "dashboard.view_accounts" }} &rarr;</a>
       </div>
       <div class="card-body">
         {{ if .NetWorth.Accounts }}
-        <!-- Two groups by nature (M8.1): what is held and what is owed. The
-             backend split the total; assets minus liabilities is the net worth. -->
-        <h3 class="dash-kpi-label">Activos · {{ formatAmount .NetWorth.AssetsFormatted }} {{ $base }}</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.assets" }} · {{ formatAmount .NetWorth.AssetsFormatted }} {{ $base }}</h3>
         <ul class="ledger">
           {{ range .NetWorth.AssetAccounts }}
           <li class="ledger-row">
@@ -232,14 +213,14 @@
             <span class="ledger-figure"><span class="{{ if isNegative .BalanceMinor }}amount-expense{{ end }}">{{ formatAmount .BalanceFormatted }}</span><span class="currency-badge">{{ .CurrencyCode }}</span></span>
             <span class="ledger-sub">
               {{ accountTypeLabel .AccountType }}{{ if .Institution }} · {{ derefString .Institution }}{{ end }}
-              {{ if .ArchivedWithBalance }}<span class="badge badge-warning">archivada con saldo</span>{{ else if not .IsActive }}<span class="badge badge-neutral">archivada</span>{{ end }}
+              {{ if .ArchivedWithBalance }}<span class="badge badge-warning">{{ t "dashboard.archived_with_bal" }}</span>{{ else if not .IsActive }}<span class="badge badge-neutral">{{ lower (t "common.archived") }}</span>{{ end }}
             </span>
             <span class="ledger-sub ledger-sub-right">{{ if .Valued }}{{ formatAmount .ConvertedFormatted }} {{ $base }}{{ else }}&mdash;{{ end }} · {{ ratio .Share }}</span>
           </li>
           {{ end }}
         </ul>
         {{ with .NetWorth.LiabilityAccounts }}
-        <h3 class="dash-kpi-label">Pasivos · {{ formatAmount $.NetWorth.LiabilitiesFormatted }} {{ $base }}</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.liabilities" }} · {{ formatAmount $.NetWorth.LiabilitiesFormatted }} {{ $base }}</h3>
         <ul class="ledger">
           {{ range . }}
           <li class="ledger-row">
@@ -247,7 +228,7 @@
             <span class="ledger-figure"><span class="{{ if isNegative .BalanceMinor }}amount-expense{{ else }}amount-income{{ end }}">{{ formatAmount .BalanceFormatted }}</span><span class="currency-badge">{{ .CurrencyCode }}</span></span>
             <span class="ledger-sub">
               {{ accountTypeLabel .AccountType }}{{ if .Institution }} · {{ derefString .Institution }}{{ end }}
-              {{ if .ArchivedWithBalance }}<span class="badge badge-warning">archivada con saldo</span>{{ else if not .IsActive }}<span class="badge badge-neutral">archivada</span>{{ end }}
+              {{ if .ArchivedWithBalance }}<span class="badge badge-warning">{{ t "dashboard.archived_with_bal" }}</span>{{ else if not .IsActive }}<span class="badge badge-neutral">{{ lower (t "common.archived") }}</span>{{ end }}
             </span>
             <span class="ledger-sub ledger-sub-right">{{ if .Valued }}{{ formatAmount .ConvertedFormatted }} {{ $base }}{{ else }}&mdash;{{ end }}</span>
           </li>
@@ -255,7 +236,7 @@
         </ul>
         {{ end }}
         {{ else }}
-        <p class="text-muted">Sin cuentas todavía.</p>
+        <p class="text-muted">{{ t "dashboard.no_accounts_yet" }}</p>
         {{ end }}
       </div>
     </section>
@@ -263,38 +244,37 @@
 
   {{ if .NetWorth.FutureMovementCount }}
   <p class="dash-note">
-    <span class="badge badge-neutral">{{ .NetWorth.FutureMovementCount }} {{ if eq .NetWorth.FutureMovementCount 1 }}movimiento futuro{{ else }}movimientos futuros{{ end }}</span>
-    Tienen fecha posterior a hoy: existen en el ledger, pero aún no forman parte de ningún saldo.
+    <span class="badge badge-neutral">{{ if eq .NetWorth.FutureMovementCount 1 }}{{ t "dashboard.future_one" }}{{ else }}{{ tf "dashboard.future_many" .NetWorth.FutureMovementCount }}{{ end }}</span>
+    {{ t "dashboard.future_note" }}
   </p>
   {{ end }}
 
-  <!-- Savings (M7): the fund and the month's savings, from internal/savings. -->
   {{ with .Savings }}
   <section class="dash-savings" aria-labelledby="dash-savings-title">
     <div class="dash-section-head">
-      <h2 id="dash-savings-title" class="card-title">Ahorro</h2>
-      <span class="dash-section-meta"><a href="/savings">Ver ahorro &rarr;</a>{{ if .IssueCount }} · <a href="/savings/issues">{{ .IssueCount }} incidencia{{ if ne .IssueCount 1 }}s{{ end }}</a>{{ end }}</span>
+      <h2 id="dash-savings-title" class="card-title">{{ t "nav.savings" }}</h2>
+      <span class="dash-section-meta"><a href="/savings">{{ t "dashboard.view_savings" }} &rarr;</a>{{ if .IssueCount }} · <a href="/savings/issues">{{ if eq .IssueCount 1 }}{{ t "dashboard.issue_one" }}{{ else }}{{ tf "dashboard.issue_many" .IssueCount }}{{ end }}</a>{{ end }}</span>
     </div>
     <div class="savings-kpis">
       <article class="card dash-kpi">
-        <h3 class="dash-kpi-label">Fondo reservado</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.reserved_fund" }}</h3>
         <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount .Fund.ReservedFormatted }}<span class="lcd-unit">USD</span></span></div>
-        <p class="dash-kpi-meta">Sin asignar {{ formatAmount .Fund.UnallocatedFormatted }} · no cambia tu patrimonio</p>
+        <p class="dash-kpi-meta">{{ t "dashboard.unallocated_prefix" }} {{ formatAmount .Fund.UnallocatedFormatted }} · {{ t "dashboard.does_not_change_nw" }}</p>
       </article>
       <article class="card dash-kpi">
-        <h3 class="dash-kpi-label">USD libres</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.free_usd" }}</h3>
         <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount .Fund.FreeFormatted }}<span class="lcd-unit">USD</span></span></div>
-        <p class="dash-kpi-meta">{{ if .Fund.Overallocated }}<span class="amount-expense">Sobreasignado: {{ formatAmount .Fund.OverallocatedFormatted }} USD</span>{{ else }}Todo lo reservado está respaldado{{ end }}</p>
+        <p class="dash-kpi-meta">{{ if .Fund.Overallocated }}<span class="amount-expense">{{ t "dashboard.overallocated" }} {{ formatAmount .Fund.OverallocatedFormatted }} USD</span>{{ else }}{{ t "dashboard.all_backed" }}{{ end }}</p>
       </article>
       <article class="card dash-kpi">
-        <h3 class="dash-kpi-label">Sugerido este mes</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.suggested_month" }}</h3>
         <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount .SuggestedFormatted }}<span class="lcd-unit">USD</span></span></div>
-        <p class="dash-kpi-meta">{{ if .Policy.Current }}Tasa objetivo {{ .Policy.Current.RateFormatted }}%{{ else }}Sin tasa vigente{{ end }}</p>
+        <p class="dash-kpi-meta">{{ if .Policy.Current }}{{ t "dashboard.target_rate" }} {{ .Policy.Current.RateFormatted }}%{{ else }}{{ t "dashboard.no_active_rate" }}{{ end }}</p>
       </article>
       <article class="card dash-kpi">
-        <h3 class="dash-kpi-label">Confirmado este mes</h3>
+        <h3 class="dash-kpi-label">{{ t "dashboard.confirmed_month" }}</h3>
         <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount .ConfirmedFormatted }}<span class="lcd-unit">USD</span></span></div>
-        <p class="dash-kpi-meta">{{ if .ProgressFormatted }}{{ .ProgressFormatted }}% de lo sugerido{{ else }}Nada sugerido aún{{ end }} · pendiente {{ formatAmount .OpenFormatted }}</p>
+        <p class="dash-kpi-meta">{{ if .ProgressFormatted }}{{ tf "dashboard.of_suggested" .ProgressFormatted }}{{ else }}{{ t "dashboard.nothing_suggested" }}{{ end }} · {{ t "dashboard.pending_lower" }} {{ formatAmount .OpenFormatted }}</p>
       </article>
     </div>
   </section>
@@ -304,8 +284,8 @@
   <div class="dash-detail">
     <section class="card dash-section" aria-labelledby="by-currency-title">
       <div class="card-header">
-        <h2 id="by-currency-title" class="card-title">Por moneda</h2>
-        <span class="dash-section-meta">en {{ $base }}</span>
+        <h2 id="by-currency-title" class="card-title">{{ t "dashboard.by_currency" }}</h2>
+        <span class="dash-section-meta">{{ tf "dashboard.in_base" $base }}</span>
       </div>
       <div class="card-body">
         {{ if .NetWorth.Components }}
@@ -314,54 +294,54 @@
           <li class="ledger-row">
             <span class="ledger-name"><strong>{{ .CurrencyCode }}</strong> <span class="ledger-sub">{{ .CurrencyName }}</span></span>
             <span class="ledger-figure">{{ if .Valued }}{{ formatAmount .ConvertedFormatted }}{{ else }}&mdash;{{ end }}</span>
-            <span class="ledger-sub">Saldo {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }}</span>
+            <span class="ledger-sub">{{ t "dashboard.balance_label" }} {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }}</span>
             <span class="ledger-sub ledger-sub-right">{{ ratio .Share }}</span>
             {{ if .Share.Defined }}<span class="ledger-bar" aria-hidden="true"><span style="width: {{ .Share.Formatted }}%"></span></span>{{ end }}
             <span class="ledger-sub ledger-wide">
               {{ if not .Valued }}
-              <span class="badge badge-warning">sin tasa</span>
+              <span class="badge badge-warning">{{ t "common.no_rate" }}</span>
               {{ else if .Resolution }}
-                <strong>{{ .Resolution.MethodLabel }}</strong>
+                <strong>{{ rateMethodLabel .Resolution.Method }}</strong>
                 {{ if .Resolution.UsesManualOverride }}
-                <span class="badge badge-warning" title="Se usó una tasa manual en lugar de la publicada para esa misma fecha">override manual</span>
+                <span class="badge badge-warning" title="{{ t "dashboard.manual_override_title" }}">{{ t "dashboard.manual_override" }}</span>
                 {{ end }}
                 {{ range .Resolution.Legs }}
                 <span style="display: block;">
-                  {{ .Pair }} = <span class="cell-mono">{{ .Rate }}</span>{{ if .Inverted }} (invertida){{ end }}
-                  · {{ .SourceLabel }} · {{ formatDate .EffectiveDate }}
+                  {{ .Pair }} = <span class="cell-mono">{{ .Rate }}</span>{{ if .Inverted }} {{ t "dashboard.inverted_paren" }}{{ end }}
+                  · {{ rateSourceLabel .Source }} · {{ formatDate .EffectiveDate }}
                 </span>
                 {{ end }}
               {{ else }}
-              saldo cero
+              {{ t "dashboard.zero_balance" }}
               {{ end }}
             </span>
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">Sin saldos todavía.</p>
+        <p class="text-muted">{{ t "dashboard.no_balances_yet" }}</p>
         {{ end }}
       </div>
     </section>
 
     <section class="card dash-section dash-flow-card" aria-labelledby="cash-flow-title">
       <div class="card-header">
-        <h2 id="cash-flow-title" class="card-title">Flujo de caja · Gasto</h2>
-        <span class="dash-section-meta">{{ $a.Preset.Description }} · <a href="/recap">Ver recap del mes &rarr;</a></span>
+        <h2 id="cash-flow-title" class="card-title">{{ t "dashboard.cash_flow_expense" }}</h2>
+        <span class="dash-section-meta">{{ presetDesc $a.Preset }} · <a href="/recap">{{ t "dashboard.view_month_recap" }} &rarr;</a></span>
       </div>
       <div class="card-body dash-flow">
         <div class="dash-flow-col">
         <dl class="dash-figures">
-          <div class="lcd"><dt>Gasto total</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.TotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
-          <div class="lcd"><dt>Promedio diario</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.DailyAverageFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
+          <div class="lcd"><dt>{{ t "dashboard.total_spending" }}</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.TotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
+          <div class="lcd"><dt>{{ t "dashboard.daily_average" }}</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.DailyAverageFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
           {{ if $a.HasPrevious }}
-          <div class="lcd"><dt>Período anterior</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.PreviousTotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
+          <div class="lcd"><dt>{{ t "dashboard.previous_period" }}</dt><dd><span class="lcd-value" data-fit>{{ formatAmount $a.Spending.PreviousTotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span></dd></div>
           <div class="lcd">
-            <dt>Variación</dt>
+            <dt>{{ t "dashboard.variation" }}</dt>
             {{ if $a.Spending.Change.Defined }}
             <dd><span class="lcd-value {{ if $a.Spending.Change.IsPositive }}amount-expense{{ else if $a.Spending.Change.IsNegative }}amount-income{{ end }}" data-fit>{{ signedChange $a.Spending.Change }} ({{ signedRatio $a.Spending.Change.Percent }})</span></dd>
             {{ else }}
-            <dd class="dash-figure-text">{{ $a.Spending.ChangeUnavailableMessage }}</dd>
+            <dd class="dash-figure-text">{{ spendingUnavailable $a.Spending }}</dd>
             {{ end }}
           </div>
           {{ end }}
@@ -371,10 +351,10 @@
         <ul class="dash-gaps">
           {{ range . }}
           <li>
-            <strong>{{ .PairLabel }}</strong>: {{ formatAmount .AmountFormatted }} {{ .CurrencyCode }} de gastos
-            {{ if .Previous }}del período anterior{{ else }}de este período{{ end }},
-            {{ if .SingleDay }}el {{ spanishDate .From }}{{ else }}entre el {{ spanishDate .From }} y el {{ spanishDate .To }}{{ end }}
-            &middot; <a href="{{ .FormURL }}">Cargar tasa del {{ spanishDate .From }} &rarr;</a>
+            <strong>{{ .PairLabel }}</strong>: {{ formatAmount .AmountFormatted }} {{ .CurrencyCode }} {{ t "dashboard.expenses_word" }}
+            {{ if .Previous }}{{ t "dashboard.from_prev_period" }}{{ else }}{{ t "dashboard.from_this_period" }}{{ end }},
+            {{ if .SingleDay }}{{ tf "dashboard.on_day" (shortDate .From) }}{{ else }}{{ tf "dashboard.between_days" (shortDate .From) (shortDate .To) }}{{ end }}
+            &middot; <a href="{{ .FormURL }}">{{ tf "dashboard.load_rate_on" (shortDate .From) }} &rarr;</a>
           </li>
           {{ end }}
         </ul>
@@ -382,61 +362,56 @@
         {{ end }}
 
         {{ if $a.CashFlow.IncomeCategories }}
-        <h3 class="dash-subtitle">Ingresos por categoría</h3>
+        <h3 class="dash-subtitle">{{ t "dashboard.income_by_category" }}</h3>
         <ul class="ledger">
           {{ range $a.CashFlow.IncomeCategories }}
           <li class="ledger-row"><span class="ledger-name">{{ .CategoryName }}</span><span class="ledger-figure amount-income">{{ formatAmount .AmountFormatted }}</span></li>
           {{ end }}
         </ul>
         {{ end }}
-        <p class="dash-note text-muted">
-          Las transferencias entre cuentas propias y los cambios de divisa no son ingresos ni egresos y no aparecen aquí.
-          Cada movimiento se valora con la tasa de referencia de su propia fecha.
-        </p>
+        <p class="dash-note text-muted">{{ t "dashboard.transfers_note" }}</p>
         </div>
         <div class="dash-flow-col">
-        <h3 class="dash-subtitle">Egresos por categoría</h3>
+        <h3 class="dash-subtitle">{{ t "dashboard.expense_by_category" }}</h3>
         {{ if $a.Spending.Categories }}
         <ul class="ledger">
           {{ range $a.Spending.Categories }}
           <li class="ledger-row">
             <span class="ledger-name">{{ if .Other }}<span class="text-muted">{{ .CategoryName }}</span>{{ else }}{{ .CategoryName }}{{ end }}</span>
             <span class="ledger-figure">{{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub">{{ ratio .Share }}{{ if $a.HasPrevious }} · anterior <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
+            <span class="ledger-sub">{{ ratio .Share }}{{ if $a.HasPrevious }} · {{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
             {{ if $a.HasPrevious }}<span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>{{ end }}
             {{ if .Share.Defined }}<span class="ledger-bar is-expense" aria-hidden="true"><span style="width: {{ .Share.Formatted }}%"></span></span>{{ end }}
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">Sin egresos en el período.</p>
+        <p class="text-muted">{{ t "dashboard.no_expenses_period" }}</p>
         {{ end }}
         </div>
       </div>
     </section>
   </div>
 
-  <!-- Recent movements: full width, below the analysis. Every type is named;
-       none falls through to another's rendering (TD-045). -->
   <section class="card dash-section dash-recent" aria-labelledby="recent-title">
     <div class="card-header">
-      <h2 id="recent-title" class="card-title">Recent Transactions</h2>
-      {{ if $.HasTransactions }}<a href="/transactions" class="dash-section-meta">View all &rarr;</a>{{ end }}
+      <h2 id="recent-title" class="card-title">{{ t "dashboard.recent_tx" }}</h2>
+      {{ if $.HasTransactions }}<a href="/transactions" class="dash-section-meta">{{ t "common.view_all" }} &rarr;</a>{{ end }}
     </div>
     <div class="card-body">
       {{ if not $.HasTransactions }}
-      <p class="text-muted">Movements will appear here once income, expenses, or opening balances are recorded.</p>
+      <p class="text-muted">{{ t "dashboard.no_recent_tx_text" }}</p>
       {{ else }}
       <div class="table-container">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Description</th>
-              <th>Category</th>
-              <th>Account</th>
-              <th>Channel / Method</th>
-              <th class="cell-right">Amount</th>
+              <th>{{ t "common.date" }}</th>
+              <th>{{ t "common.description" }}</th>
+              <th>{{ t "common.category" }}</th>
+              <th>{{ t "common.account" }}</th>
+              <th>{{ t "dashboard.channel_method" }}</th>
+              <th class="cell-right">{{ t "common.amount" }}</th>
             </tr>
           </thead>
           <tbody>
@@ -449,22 +424,24 @@
                     {{ derefString .Description }}
                   {{ else }}
                     <span class="text-muted" style="font-style: italic; font-weight: 500;">
-                      {{ if eq .Type "OPENING_BALANCE" }}Initial balance{{ else if eq .Type "TRANSFER" }}Internal transfer{{ else if eq .Type "FX_EXCHANGE" }}{{ exchangeLabel .Exchange }}{{ else }}No description{{ end }}
+                      {{ if eq .Type "OPENING_BALANCE" }}{{ t "dashboard.initial_balance" }}{{ else if eq .Type "TRANSFER" }}{{ t "dashboard.internal_transfer" }}{{ else if eq .Type "FX_EXCHANGE" }}{{ exchangeLabel .Exchange }}{{ else }}{{ t "common.no_description" }}{{ end }}
                     </span>
                   {{ end }}
                 </div>
                 <div>
-                  {{ if eq .Type "OPENING_BALANCE" }}<span class="badge badge-opening">Opening balance</span>
-                  {{ else if eq .Type "INCOME" }}<span class="badge badge-income">Income</span>
-                  {{ else if eq .Type "EXPENSE" }}<span class="badge badge-expense">Expense</span>
-                  {{ else if eq .Type "TRANSFER" }}<span class="badge badge-transfer">Transfer</span>
-                  {{ else if eq .Type "FX_EXCHANGE" }}<span class="badge badge-transfer">Exchange</span>
+                  {{ if eq .Type "OPENING_BALANCE" }}<span class="badge badge-opening">{{ t "common.opening_balance" }}</span>
+                  {{ else if eq .Type "INCOME" }}<span class="badge badge-income">{{ t "common.income" }}</span>
+                  {{ else if eq .Type "EXPENSE" }}<span class="badge badge-expense">{{ t "common.expense" }}</span>
+                  {{ else if eq .Type "TRANSFER" }}<span class="badge badge-transfer">{{ t "common.transfer" }}</span>
+                  {{ else if eq .Type "FX_EXCHANGE" }}<span class="badge badge-transfer">{{ t "common.exchange" }}</span>
+                  {{ else if eq .Type "REFUND" }}<span class="badge badge-income">{{ t "common.refund" }}</span>
+                  {{ else if eq .Type "INDEX_ADJUSTMENT" }}<span class="badge badge-warning">{{ t "common.index_adjustment" }}</span>
                   {{ else }}<span class="badge badge-neutral">{{ .Type }}</span>
                   {{ end }}
                 </div>
               </td>
               <td>
-                {{ if or (eq .Type "INCOME") (eq .Type "EXPENSE") }}
+                {{ if or (eq .Type "INCOME") (eq .Type "EXPENSE") (eq .Type "REFUND") }}
                   {{ if .CategoryName }}{{ derefString .CategoryName }}{{ else }}<span class="text-muted">&mdash;</span>{{ end }}
                 {{ else }}
                   <span class="text-muted">&mdash;</span>
@@ -473,19 +450,19 @@
               <td>
                 {{ if and (eq .Type "TRANSFER") .Transfer }}
                   <div style="font-weight: 600;">{{ .Transfer.SourceAccountName }} &rarr; {{ .Transfer.DestinationAccountName }}</div>
-                  <div class="text-muted" style="font-size: 0.75rem;">Internal transfer</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">{{ t "dashboard.internal_transfer" }}</div>
                 {{ else if and (eq .Type "FX_EXCHANGE") .Exchange }}
                   <div style="font-weight: 600;">{{ .Exchange.SourceAccountName }} &rarr; {{ .Exchange.DestinationAccountName }}</div>
                   <div class="text-muted cell-mono" style="font-size: 0.75rem;">{{ executionRateLabel .Exchange.ExecutionRate }}</div>
                 {{ else }}
                   <div style="font-weight: 600;">{{ .AccountName }}</div>
                   <div class="text-muted" style="font-size: 0.75rem;">
-                    {{ if .Institution }}{{ derefString .Institution }} · {{ end }}{{ .AccountType }}{{ if .AccountSubtype }} ({{ derefSubtype .AccountSubtype }}){{ end }}
+                    {{ if .Institution }}{{ derefString .Institution }} · {{ end }}{{ accountTypeLabel .AccountType }}{{ if .AccountSubtype }} ({{ accountSubtypeLabel .AccountSubtype }}){{ end }}
                   </div>
                 {{ end }}
               </td>
               <td>
-                {{ if or (eq .Type "INCOME") (eq .Type "EXPENSE") }}
+                {{ if or (eq .Type "INCOME") (eq .Type "EXPENSE") (eq .Type "REFUND") }}
                   {{ paymentMethodLabel .PaymentMethodName }}
                 {{ else }}
                   <span class="text-muted">&mdash;</span>
@@ -513,29 +490,26 @@
 {{ if not .HasAccounts }}
 <div class="empty-state">
   <div class="empty-state-icon">💳</div>
-  <h3 class="empty-state-title">No accounts yet</h3>
-  <p class="empty-state-text">Start by creating your first bank account, cash stash, or digital wallet.</p>
-  <a href="/accounts/new" class="btn btn-primary">Create your first account</a>
+  <h3 class="empty-state-title">{{ t "dashboard.empty_accounts_title" }}</h3>
+  <p class="empty-state-text">{{ t "dashboard.empty_accounts_text" }}</p>
+  <a href="/accounts/new" class="btn btn-primary">{{ t "dashboard.create_first_account" }}</a>
 </div>
 {{ end }}
 
 {{ if not .HasTransactions }}
 <div class="empty-state">
   <div class="empty-state-icon">📝</div>
-  <h3 class="empty-state-title">No transactions yet</h3>
-  <p class="empty-state-text">Movements will appear here once income, expenses, or opening balances are recorded.</p>
+  <h3 class="empty-state-title">{{ t "dashboard.empty_tx_title" }}</h3>
+  <p class="empty-state-text">{{ t "dashboard.no_recent_tx_text" }}</p>
   {{ if .HasAccounts }}
-  <a href="/transactions/new" class="btn btn-primary">Record transaction</a>
+  <a href="/transactions/new" class="btn btn-primary">{{ t "dashboard.record_tx" }}</a>
   {{ else }}
-  <a href="/accounts/new" class="btn btn-primary">Create account first</a>
+  <a href="/accounts/new" class="btn btn-primary">{{ t "dashboard.create_account_first" }}</a>
   {{ end }}
 </div>
 {{ end }}
 
 <div class="notice-box">
-  <strong>Cómo se calcula:</strong> los saldos se derivan de los movimientos del ledger en su propia
-  moneda y nunca se suman entre monedas. El patrimonio neto es una <em>valoración</em> calculada al
-  momento con las tasas de referencia vigentes en cada fecha (nunca una posterior); no se guarda en
-  ninguna parte y no modifica ningún saldo. Un movimiento con fecha futura no cuenta hasta su fecha.
+  <strong>{{ t "dashboard.how_calc_title" }}</strong> {{ t "dashboard.how_calc_body" }}
 </div>
 {{ end }}

@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Create Category</h1>
-    <p class="page-subtitle">Add a category for grouping income or expense movements</p>
+    <h1>{{ t "categories.new_title" }}</h1>
+    <p class="page-subtitle">{{ t "categories.new_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/categories" class="btn btn-secondary">&larr; Back to Categories</a>
+    <a href="/categories" class="btn btn-secondary">&larr; {{ t "categories.back_to" }}</a>
   </div>
 </div>
 
@@ -19,14 +19,14 @@
   <form action="/categories" method="POST">
     <div class="form-group">
       <label class="form-label" for="name">
-        Category Name <span class="required-indicator">*</span>
+        {{ t "categories.name_label" }} <span class="required-indicator">*</span>
       </label>
       <input type="text"
              class="form-control {{ if .HasError "name" }}is-invalid{{ end }}"
              id="name"
              name="name"
              value="{{ .Name }}"
-             placeholder="e.g. Salary, Groceries, Rent, Utilities"
+             placeholder="{{ t "categories.name_ph" }}"
              maxlength="80"
              required>
       {{ if .HasError "name" }}
@@ -36,24 +36,24 @@
 
     <div class="form-group">
       <label class="form-label" for="type">
-        Category Type <span class="required-indicator">*</span>
+        {{ t "categories.type_label" }} <span class="required-indicator">*</span>
       </label>
       <select class="form-control {{ if .HasError "type" }}is-invalid{{ end }}"
               id="type"
               name="type"
               required>
-        <option value="EXPENSE" {{ if eq .Type "EXPENSE" }}selected{{ end }}>EXPENSE</option>
-        <option value="INCOME" {{ if eq .Type "INCOME" }}selected{{ end }}>INCOME</option>
+        <option value="EXPENSE" {{ if eq .Type "EXPENSE" }}selected{{ end }}>{{ t "common.expense" }}</option>
+        <option value="INCOME" {{ if eq .Type "INCOME" }}selected{{ end }}>{{ t "common.income" }}</option>
       </select>
       {{ if .HasError "type" }}
       <div class="form-error">{{ .Error "type" }}</div>
       {{ end }}
-      <div class="form-help">Category type is immutable once created.</div>
+      <div class="form-help">{{ t "categories.type_immutable" }}</div>
     </div>
 
     <div class="form-actions">
-      <a href="/categories" class="btn btn-secondary">Cancel</a>
-      <button type="submit" class="btn btn-primary">Create Category</button>
+      <a href="/categories" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "categories.new_title" }}</button>
     </div>
   </form>
 </div>

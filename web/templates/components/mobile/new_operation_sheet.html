@@ -6,8 +6,8 @@
   </div>
 
   <div class="sheet-header">
-    <h3 id="sheet-title" class="sheet-title">Nueva operación</h3>
-    <button id="sheet-close-btn" class="sheet-close-button" type="button" aria-label="Cerrar modal">
+    <h3 id="sheet-title" class="sheet-title">{{ t "mobile.new_op" }}</h3>
+    <button id="sheet-close-btn" class="sheet-close-button" type="button" aria-label="{{ t "mobile.close_modal" }}">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="18" y1="6" x2="6" y2="18"></line>
         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -17,7 +17,6 @@
 
   <div class="sheet-content">
     <div class="operation-grid">
-      <!-- Gasto -->
       <a href="/mobile/operacion/nueva?type=EXPENSE" class="op-button op-button-expense" data-operation-type="expense" role="button">
         <div class="op-icon-pill expense-pill" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,15 +25,14 @@
           </svg>
         </div>
         <div class="op-text-block">
-          <span class="op-title">Gasto</span>
-          <span class="op-description">Registrar salida de dinero</span>
+          <span class="op-title">{{ t "mobile.op_expense" }}</span>
+          <span class="op-description">{{ t "mobile.op_expense_desc" }}</span>
         </div>
         <svg class="op-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </a>
 
-      <!-- Ingreso -->
       <a href="/mobile/operacion/nueva?type=INCOME" class="op-button op-button-income" data-operation-type="income" role="button">
         <div class="op-icon-pill income-pill" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -43,15 +41,14 @@
           </svg>
         </div>
         <div class="op-text-block">
-          <span class="op-title">Ingreso</span>
-          <span class="op-description">Registrar entrada de dinero</span>
+          <span class="op-title">{{ t "mobile.op_income" }}</span>
+          <span class="op-description">{{ t "mobile.op_income_desc" }}</span>
         </div>
         <svg class="op-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </a>
 
-      <!-- Transferencia -->
       <a href="/mobile/operacion/nueva?type=TRANSFER" class="op-button op-button-transfer" data-operation-type="transfer" role="button">
         <div class="op-icon-pill transfer-pill" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -62,14 +59,14 @@
           </svg>
         </div>
         <div class="op-text-block">
-          <span class="op-title">Transferencia</span>
-          <span class="op-description">Mover saldo entre cuentas</span>
+          <span class="op-title">{{ t "mobile.op_transfer" }}</span>
+          <span class="op-description">{{ t "mobile.op_transfer_desc" }}</span>
         </div>
         <svg class="op-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </a>
-      <!-- Cambiar divisas -->
+
       <a href="/mobile/operacion/nueva?type=FX_EXCHANGE" class="op-button op-button-exchange" data-operation-type="fx_exchange" role="button">
         <div class="op-icon-pill exchange-pill" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -81,8 +78,8 @@
           </svg>
         </div>
         <div class="op-text-block">
-          <span class="op-title">Cambiar divisas</span>
-          <span class="op-description">Comprar o vender USD, EUR…</span>
+          <span class="op-title">{{ t "mobile.op_exchange" }}</span>
+          <span class="op-description">{{ t "mobile.op_exchange_desc" }}</span>
         </div>
         <svg class="op-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
@@ -91,7 +88,7 @@
     </div>
 
     <button id="sheet-cancel-button" class="sheet-cancel-btn" type="button">
-      Cancelar
+      {{ t "common.cancel" }}
     </button>
   </div>
 </div>

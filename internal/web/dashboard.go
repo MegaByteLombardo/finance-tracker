@@ -53,7 +53,11 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		// activity below it needs no exchange rate at all.
 		if dash, aerr := svcs.Analytics.Dashboard(ctx, preset); aerr != nil {
 			logger.Error("computing the dashboard", slog.Any("error", aerr))
-			data.NetWorthError = "No se pudo calcular el patrimonio consolidado."
+			if LangFromRequest(r) == LangEN {
+				data.NetWorthError = "Could not calculate consolidated net worth."
+			} else {
+				data.NetWorthError = "No se pudo calcular el patrimonio consolidado."
+			}
 		} else {
 			data.Analytics = dash
 			data.NetWorth = dash.NetWorth

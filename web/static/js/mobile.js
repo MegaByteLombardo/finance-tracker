@@ -255,6 +255,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const dstSelect = document.getElementById('op-dest-account-select');
   const catChips = document.querySelectorAll('.op-cat-chip');
 
+  const IS_EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+
   // The four shapes this one form can take. It is the same table the server
   // renders the initial state from (MobileOperationShape in Go), restated here
   // because switching tabs must not need a round trip. A test in internal/web
@@ -284,6 +286,12 @@ document.addEventListener('DOMContentLoaded', () => {
       submitLabel: 'Registrar Cambio', submitClass: 'btn-exchange', tabClass: 'type-exchange',
       category: false, method: false, destination: true, destinationAmount: true
     }
+  };
+  const OPERATION_LABELS_EN = {
+    EXPENSE: { originLabel: 'Account', amountLabel: 'Operation amount', submitLabel: 'Record Expense' },
+    INCOME: { originLabel: 'Destination account', amountLabel: 'Operation amount', submitLabel: 'Record Income' },
+    TRANSFER: { originLabel: 'Source account', amountLabel: 'Operation amount', submitLabel: 'Record Transfer' },
+    FX_EXCHANGE: { originLabel: 'Source account (delivered)', amountLabel: 'Amount delivered', submitLabel: 'Record Exchange' }
   };
 
   function filterCategoriesForType(targetType) {
@@ -354,7 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!sourceCurrency || !destinationCurrency ||
         !isFinite(delivered) || !isFinite(received) || delivered <= 0 || received <= 0) {
-      impliedRate.textContent = 'Introduce ambos montos para ver la tasa implícita.';
+      impliedRate.textContent = IS_EN
+        ? 'Enter both amounts to see the implied rate.'
+        : 'Introduce ambos montos para ver la tasa implícita.';
       return;
     }
 
@@ -370,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
       base = sourceCurrency; quote = destinationCurrency; value = received / delivered;
     }
 
-    impliedRate.textContent = 'Tasa implícita ≈ 1 ' + base + ' = ' +
+    impliedRate.textContent = (IS_EN ? 'Implied rate ≈ 1 ' : 'Tasa implícita ≈ 1 ') + base + ' = ' +
       Number(value.toFixed(6)).toString() + ' ' + quote;
   }
 
@@ -381,7 +391,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ?type=TRANSFER kept the income endpoint and the income field names until the
   // user happened to press a tab.
   function applyOperationType(type) {
-    const shape = OPERATION_SHAPES[type] || OPERATION_SHAPES.EXPENSE;
+    const baseShape = OPERATION_SHAPES[type] || OPERATION_SHAPES.EXPENSE;
+    const labels = (IS_EN && OPERATION_LABELS_EN[type]) || baseShape;
+    const shape = Object.assign({}, baseShape, labels);
 
     opTypeTabs.forEach(t => {
       const isActive = t.getAttribute('data-type') === type;

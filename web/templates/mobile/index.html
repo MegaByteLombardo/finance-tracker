@@ -1,31 +1,22 @@
 {{ define "content" }}
 <div class="mobile-viewport-wrapper">
   <div class="mobile-device-container">
-    <!-- Area superior de safe area / status bar -->
     <div class="mobile-safe-top" aria-hidden="true"></div>
 
-    <!-- Encabezado móvil -->
     {{ template "mobile_header" .Header }}
 
-    <!-- Ticker (TD-096): the same tape as the desktop header, on Inicio only. -->
     <div class="tape-bay-mobile">{{ template "ticker_bay" . }}</div>
 
-    <!-- Contenido desplazable verticalmente -->
     <main class="mobile-scrollable-content" id="main-mobile-content">
-      <!-- 1-3. Patrimonio neto, evolución y flujo de caja: computed by the same
-           analytics service as the desktop dashboard. The period pills swap
-           only this block (htmx selects it out of the full page), so a deep
-           link to ?period=90D renders exactly what a tap does. -->
       <div id="mobile-analytics">
         {{ template "net_worth_summary" .NetWorth }}
         {{ template "net_worth_history" .History }}
         {{ template "cash_flow_summary" .CashFlow }}
       </div>
 
-      <!-- Recap: the week or the month against the one before. -->
       <section class="mobile-section">
         <a href="/mobile/recap" class="section-link">
-          <span>Ver recap semanal y mensual</span>
+          <span>{{ t "mobile.view_recap" }}</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
@@ -33,17 +24,16 @@
         </a>
       </section>
 
-      <!-- Savings (M7): the fund and the month's savings. -->
       <section class="mobile-section">
         {{ with .Savings }}
         <div class="cashflow-grid">
-          <div class="cashflow-cell lcd"><span class="cashflow-label">Fondo reservado</span><span class="cashflow-value" data-fit>{{ formatAmount .Fund.ReservedFormatted }} USD</span></div>
-          <div class="cashflow-cell lcd"><span class="cashflow-label">USD libres</span><span class="cashflow-value" data-fit>{{ formatAmount .Fund.FreeFormatted }} USD</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "dashboard.reserved_fund" }}</span><span class="cashflow-value" data-fit>{{ formatAmount .Fund.ReservedFormatted }} USD</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "dashboard.free_usd" }}</span><span class="cashflow-value" data-fit>{{ formatAmount .Fund.FreeFormatted }} USD</span></div>
         </div>
-        {{ if .Fund.Overallocated }}<p class="net-worth-incomplete" role="status">Sobreasignado: {{ formatAmount .Fund.OverallocatedFormatted }} USD</p>{{ end }}
+        {{ if .Fund.Overallocated }}<p class="net-worth-incomplete" role="status">{{ t "dashboard.overallocated" }} {{ formatAmount .Fund.OverallocatedFormatted }} USD</p>{{ end }}
         {{ end }}
         <a href="/mobile/ahorro" class="section-link">
-          <span>Ver ahorro</span>
+          <span>{{ t "mobile.view_savings" }}</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
@@ -51,20 +41,15 @@
         </a>
       </section>
 
-      <!-- 4. Balances por Moneda -->
       {{ template "currency_balances" .Balances }}
 
-      <!-- 5. Movimientos Recientes -->
       {{ template "recent_transactions" .Transactions }}
     </main>
 
-    <!-- Botón flotante para nueva operación -->
     {{ template "floating_action_button" . }}
 
-    <!-- Navegación inferior fija (3 destinos) -->
     {{ template "bottom_navigation" .Navigation }}
 
-    <!-- Bottom sheet modal (Gasto, Ingreso, Transferencia) -->
     {{ template "new_operation_sheet" . }}
   </div>
 </div>

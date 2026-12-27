@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,7 +34,7 @@
   </main>
 
   <footer class="app-footer">
-    <p>Finance Tracker · Saldos derivados del ledger · Patrimonio valorado con tasas de referencia · <a href="/mobile" style="color: inherit; text-decoration: underline; font-weight: 600;">Abrir Vista Móvil</a></p>
+    <p>{{ t "footer.text" }} · <a href="/mobile" style="color: inherit; text-decoration: underline; font-weight: 600;">{{ t "footer.open_mobile" }}</a></p>
   </footer>
 
   <script>

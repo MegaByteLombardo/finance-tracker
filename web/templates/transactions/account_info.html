@@ -1,10 +1,10 @@
 {{ define "account_info" }}
 <div id="currency-display-box" class="form-group" data-minor-unit="{{ .SelectedCurrencyMinorUnit }}">
-  <label class="form-label">Currency (Read-only)</label>
+  <label class="form-label">{{ t "accounts.currency_ro" }}</label>
   <input type="text"
          class="form-control"
-         value="{{ if .SelectedCurrencyCode }}{{ .SelectedCurrencyCode }}{{ if .SelectedCurrencySymbol }} ({{ derefString .SelectedCurrencySymbol }}){{ end }}{{ else }}Select an account to view currency{{ end }}"
+         value="{{ if .SelectedCurrencyCode }}{{ .SelectedCurrencyCode }}{{ if .SelectedCurrencySymbol }} ({{ derefString .SelectedCurrencySymbol }}){{ end }}{{ else }}{{ t "tx.currency_ro_ph" }}{{ end }}"
          readonly>
-  <div class="form-help">Transaction currency is strictly derived from the selected account.</div>
+  <div class="form-help">{{ t "tx.currency_derived_help" }}</div>
 </div>
 {{ end }}

@@ -1,25 +1,25 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Payment Methods</h1>
-    <p class="page-subtitle">Manage payment channels (e.g. Bank transfer, Cash, Mobile pay)</p>
+    <h1>{{ t "pm.title" }}</h1>
+    <p class="page-subtitle">{{ t "pm.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/payment-methods/new" class="btn btn-primary">+ New Payment Method</a>
+    <a href="/payment-methods/new" class="btn btn-primary">{{ t "pm.new_btn" }}</a>
   </div>
 </div>
 
 {{ if not .Methods }}
 <div class="empty-state">
   <div class="empty-state-icon">💳</div>
-  <h3 class="empty-state-title">No payment methods yet</h3>
-  <p class="empty-state-text">Create payment methods to specify how income and expenses are settled.</p>
-  <a href="/payment-methods/new" class="btn btn-primary">Create Payment Method</a>
+  <h3 class="empty-state-title">{{ t "pm.empty_title" }}</h3>
+  <p class="empty-state-text">{{ t "pm.empty_text" }}</p>
+  <a href="/payment-methods/new" class="btn btn-primary">{{ t "pm.create_btn" }}</a>
 </div>
 {{ else }}
 <div class="card" style="margin-bottom: var(--space-4);">
   <div class="card-body" style="padding: var(--space-4); font-size: 0.875rem; color: var(--text-muted);">
-    <strong>Note:</strong> Archiving a payment method hides it from new transactions without affecting existing records. Renaming a payment method updates how it appears on all past and future transactions.
+    <strong>{{ t "pm.note_strong" }}</strong> {{ t "pm.note_text" }}
   </div>
 </div>
 
@@ -27,9 +27,9 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th>Method Name</th>
-        <th>Status</th>
-        <th class="cell-right">Actions</th>
+        <th>{{ t "pm.col_name" }}</th>
+        <th>{{ t "common.status" }}</th>
+        <th class="cell-right">{{ t "common.actions" }}</th>
       </tr>
     </thead>
     <tbody>
@@ -38,16 +38,16 @@
         <td style="font-weight: 500;">{{ .Name }}</td>
         <td>
           {{ if .IsActive }}
-          <span class="badge badge-active">Active</span>
+          <span class="badge badge-active">{{ t "common.active_m" }}</span>
           {{ else }}
-          <span class="badge badge-inactive">Archived</span>
+          <span class="badge badge-inactive">{{ t "common.archived_m" }}</span>
           {{ end }}
         </td>
         <td class="cell-right">
-          <a href="/payment-methods/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">Edit</a>
+          <a href="/payment-methods/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">{{ t "common.edit" }}</a>
           <form action="/payment-methods/{{ .ID }}/toggle" method="POST" style="display: inline;">
             <button type="submit" class="btn btn-sm btn-secondary">
-              {{ if .IsActive }}Archive{{ else }}Activate{{ end }}
+              {{ if .IsActive }}{{ t "common.archive" }}{{ else }}{{ t "common.activate" }}{{ end }}
             </button>
           </form>
         </td>

@@ -1,8 +1,8 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Configuración</h1>
-    <p class="page-subtitle">Moneda base de valoración y tasas de cambio de referencia</p>
+    <h1>{{ t "settings.title" }}</h1>
+    <p class="page-subtitle">{{ t "settings.subtitle" }}</p>
   </div>
 </div>
 
@@ -12,22 +12,40 @@
 
 <div class="card" style="margin-bottom: var(--space-6);">
   <div class="card-header">
-    <h2 class="card-title" style="font-size: 1rem;">Moneda base</h2>
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "settings.language_title" }}</h2>
   </div>
   <div class="card-body" style="padding: var(--space-4);">
     <p style="margin: 0 0 var(--space-4) 0; color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">
-      Es la moneda en la que se expresa el patrimonio consolidado.
-      <strong>Cambiarla no modifica ninguna transacción, ningún movimiento ni ningún saldo:</strong>
-      cada cuenta conserva su moneda y sus importes, y sólo cambia cómo se presenta el total.
+      {{ t "settings.language_desc" }}
+    </p>
+    <form action="/settings/language" method="POST" class="settings-lang-options">
+      <input type="hidden" name="return_to" value="/settings">
+      <button type="submit" name="lang" value="es" class="btn {{ if isES }}btn-primary{{ else }}btn-secondary{{ end }}" aria-pressed="{{ if isES }}true{{ else }}false{{ end }}">
+        {{ t "nav.lang_es_full" }} (ES)
+      </button>
+      <button type="submit" name="lang" value="en" class="btn {{ if isEN }}btn-primary{{ else }}btn-secondary{{ end }}" aria-pressed="{{ if isEN }}true{{ else }}false{{ end }}">
+        {{ t "nav.lang_en_full" }} (EN)
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: var(--space-6);">
+  <div class="card-header">
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "settings.base_currency" }}</h2>
+  </div>
+  <div class="card-body" style="padding: var(--space-4);">
+    <p style="margin: 0 0 var(--space-4) 0; color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">
+      {{ t "settings.base_currency_pre" }}<strong>{{ t "settings.base_currency_strong" }}</strong>{{ t "settings.base_currency_post" }}
     </p>
 
     <form action="/settings/base-currency" method="POST" style="max-width: 440px;">
       <div class="form-group">
-        <label for="base_currency_code" class="form-label">Moneda base</label>
+        <label for="base_currency_code" class="form-label">{{ t "settings.base_currency" }}</label>
         <select id="base_currency_code" name="base_currency_code" class="form-control">
           {{ range .Currencies }}
           <option value="{{ .Code }}" {{ if eq .Code $.BaseCurrencyCode }}selected{{ end }}>
-            {{ .Code }} — {{ .Name }}{{ if not .IsActive }} (archivada){{ end }}
+            {{ .Code }} — {{ .Name }}{{ if not .IsActive }} ({{ lower (t "common.archived") }}){{ end }}
           </option>
           {{ end }}
         </select>
@@ -35,46 +53,44 @@
         <p class="form-error">{{ .Errors.base_currency_code }}</p>
         {{ end }}
       </div>
-      <button type="submit" class="btn btn-primary">Guardar moneda base</button>
+      <button type="submit" class="btn btn-primary">{{ t "settings.save_base_currency" }}</button>
     </form>
   </div>
 </div>
 
 <div class="card" style="margin-bottom: var(--space-6);">
   <div class="card-header">
-    <h2 class="card-title" style="font-size: 1rem;">Tasas de cambio</h2>
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "settings.fx_title" }}</h2>
   </div>
   <div class="card-body" style="padding: var(--space-4); font-size: 0.875rem; line-height: 1.5;">
     <p style="margin: 0 0 var(--space-3) 0; color: var(--text-muted);">
-      Tasas <strong>de referencia</strong>, usadas para valorar los saldos que ya tiene.
-      No son la tasa a la que ocurrió una operación concreta: ninguna transacción lleva tasa.
+      {{ t "settings.fx_desc_pre" }}<strong>{{ t "settings.fx_desc_strong" }}</strong>{{ t "settings.fx_desc_post" }}
     </p>
-    <a href="/settings/exchange-rates" class="btn btn-secondary">Ver y registrar tasas</a>
+    <a href="/settings/exchange-rates" class="btn btn-secondary">{{ t "settings.fx_link" }}</a>
   </div>
 </div>
 
 <div class="card" style="margin-bottom: var(--space-6);">
   <div class="card-header">
-    <h2 class="card-title" style="font-size: 1rem;">Ticker</h2>
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "ticker.title" }}</h2>
   </div>
   <div class="card-body" style="padding: var(--space-4); font-size: 0.875rem; line-height: 1.5;">
     <p style="margin: 0 0 var(--space-3) 0; color: var(--text-muted);">
-      Qué indicadores recorre la cinta bajo el encabezado, en qué orden, con qué color y a qué velocidad.
-      Se guarda en este navegador.
+      {{ t "settings.ticker_desc" }}
     </p>
-    <a href="/settings/ticker" class="btn btn-secondary">Configurar ticker</a>
+    <a href="/settings/ticker" class="btn btn-secondary">{{ t "settings.ticker_link" }}</a>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title" style="font-size: 1rem;">Datos y respaldos</h2>
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "settings.data_title" }}</h2>
   </div>
   <div class="card-body" style="padding: var(--space-4); font-size: 0.875rem; line-height: 1.5;">
     <p style="margin: 0 0 var(--space-3) 0; color: var(--text-muted);">
-      Instantáneas de la base de datos y procedimiento de restauración.
+      {{ t "settings.data_desc" }}
     </p>
-    <a href="/settings/data" class="btn btn-secondary">Ver respaldos</a>
+    <a href="/settings/data" class="btn btn-secondary">{{ t "settings.data_link" }}</a>
   </div>
 </div>
 {{ end }}

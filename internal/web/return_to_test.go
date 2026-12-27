@@ -28,7 +28,7 @@ func TestTransferFormComesBackToWhereItStarted(t *testing.T) {
 	if !strings.Contains(page, `name="return_to" value="/cards/7"`) {
 		t.Error("the form does not carry return_to")
 	}
-	if !strings.Contains(page, `<a href="/cards/7" class="btn btn-secondary">Cancel</a>`) {
+	if !strings.Contains(page, `<a href="/cards/7" class="btn btn-secondary">Cancelar</a>`) {
 		t.Error("Cancel does not lead back to the card")
 	}
 
@@ -105,7 +105,7 @@ func TestExchangeFormPreselectsTheDestination(t *testing.T) {
 	if !selected.MatchString(page) {
 		t.Error("the destination account is not preselected")
 	}
-	if !strings.Contains(page, `<a href="/cards/7" class="btn btn-secondary">Cancel</a>`) {
+	if !strings.Contains(page, `<a href="/cards/7" class="btn btn-secondary">Cancelar</a>`) {
 		t.Error("Cancel does not lead back to the card")
 	}
 }

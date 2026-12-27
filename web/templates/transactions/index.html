@@ -1,125 +1,123 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Transactions</h1>
-    <p class="page-subtitle">Ledger movements recorded across all accounts</p>
+    <h1>{{ t "tx.title" }}</h1>
+    <p class="page-subtitle">{{ t "tx.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/transactions/new?type=INCOME" class="btn btn-secondary">+ Record Income</a>
-    <a href="/transactions/new?type=EXPENSE" class="btn btn-primary">+ Record Expense</a>
-    <a href="/transfers/new" class="btn btn-secondary">&harr; Transfer</a>
-    <a href="/exchanges/new" class="btn btn-secondary">&#8644; Exchange Currency</a>
+    <a href="/transactions/new?type=INCOME" class="btn btn-secondary">{{ t "tx.record_income" }}</a>
+    <a href="/transactions/new?type=EXPENSE" class="btn btn-primary">{{ t "tx.record_expense" }}</a>
+    <a href="/transfers/new" class="btn btn-secondary">&harr; {{ t "tx.transfer_btn" }}</a>
+    <a href="/exchanges/new" class="btn btn-secondary">&#8644; {{ t "tx.exchange_btn" }}</a>
   </div>
 </div>
 
 {{ if not .Transactions }}
 <div class="empty-state">
   <div class="empty-state-icon">📋</div>
-  <h3 class="empty-state-title">No transactions yet</h3>
-  <p class="empty-state-text">Record income, expenses, or transfers to see your ledger activity here.</p>
+  <h3 class="empty-state-title">{{ t "tx.empty_title" }}</h3>
+  <p class="empty-state-text">{{ t "tx.empty_text" }}</p>
   <div style="display: flex; gap: var(--space-3); justify-content: center;">
-    <a href="/transactions/new?type=INCOME" class="btn btn-secondary">Record Income</a>
-    <a href="/transactions/new?type=EXPENSE" class="btn btn-primary">Record Expense</a>
-    <a href="/transfers/new" class="btn btn-secondary">&harr; Transfer</a>
-    <a href="/exchanges/new" class="btn btn-secondary">&#8644; Exchange Currency</a>
+    <a href="/transactions/new?type=INCOME" class="btn btn-secondary">{{ t "tx.record_income_plain" }}</a>
+    <a href="/transactions/new?type=EXPENSE" class="btn btn-primary">{{ t "tx.record_expense_plain" }}</a>
+    <a href="/transfers/new" class="btn btn-secondary">&harr; {{ t "tx.transfer_btn" }}</a>
+    <a href="/exchanges/new" class="btn btn-secondary">&#8644; {{ t "tx.exchange_btn" }}</a>
   </div>
 </div>
 {{ else }}
 <div class="tx-filter-card" id="tx-filter-card">
   <div class="tx-filter-bar">
-  <span class="tx-filter-title" title="Filtros de transacciones">
+  <span class="tx-filter-title" title="{{ t "tx.filters_title" }}">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
     </svg>
   </span>
 
   <div class="tx-filter-dates">
-    <input type="date" id="filter-date-from" class="form-control form-control-sm" placeholder="Desde" aria-label="Fecha desde">
+    <input type="date" id="filter-date-from" class="form-control form-control-sm" placeholder="{{ t "common.from" }}" aria-label="{{ t "tx.filter_date_from" }}">
     <span class="tx-filter-dash" aria-hidden="true">&ndash;</span>
-    <input type="date" id="filter-date-to" class="form-control form-control-sm" placeholder="Hasta" aria-label="Fecha hasta">
+    <input type="date" id="filter-date-to" class="form-control form-control-sm" placeholder="{{ t "common.to" }}" aria-label="{{ t "tx.filter_date_to" }}">
   </div>
 
-  <!-- Multi-select filters: options are built from the rows by app.js.
-       Nothing checked means no filter. -->
-  <div class="tx-ms" id="filter-institution" data-label="Institución">
+  <div class="tx-ms" id="filter-institution" data-label="{{ t "common.institution" }}">
     <button type="button" class="tx-ms-trigger" aria-haspopup="true" aria-expanded="false">
-      <span class="tx-ms-text">Institución</span>
+      <span class="tx-ms-text">{{ t "common.institution" }}</span>
       <span class="tx-ms-badge" hidden></span>
       <svg class="tx-ms-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="tx-ms-panel" hidden>
       <div class="tx-ms-actions">
-        <button type="button" class="tx-ms-action" data-ms-all>Marcar todas</button>
-        <button type="button" class="tx-ms-action" data-ms-none>Desmarcar</button>
+        <button type="button" class="tx-ms-action" data-ms-all>{{ t "common.select_all" }}</button>
+        <button type="button" class="tx-ms-action" data-ms-none>{{ t "common.deselect_all" }}</button>
       </div>
-      <div class="tx-ms-options" role="group" aria-label="Institución"></div>
+      <div class="tx-ms-options" role="group" aria-label="{{ t "common.institution" }}"></div>
     </div>
   </div>
-  <div class="tx-ms" id="filter-account-name" data-label="Cuenta">
+  <div class="tx-ms" id="filter-account-name" data-label="{{ t "common.account" }}">
     <button type="button" class="tx-ms-trigger" aria-haspopup="true" aria-expanded="false">
-      <span class="tx-ms-text">Cuenta</span>
+      <span class="tx-ms-text">{{ t "common.account" }}</span>
       <span class="tx-ms-badge" hidden></span>
       <svg class="tx-ms-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="tx-ms-panel" hidden>
       <div class="tx-ms-actions">
-        <button type="button" class="tx-ms-action" data-ms-all>Marcar todas</button>
-        <button type="button" class="tx-ms-action" data-ms-none>Desmarcar</button>
+        <button type="button" class="tx-ms-action" data-ms-all>{{ t "common.select_all" }}</button>
+        <button type="button" class="tx-ms-action" data-ms-none>{{ t "common.deselect_all" }}</button>
       </div>
-      <div class="tx-ms-options" role="group" aria-label="Cuenta"></div>
+      <div class="tx-ms-options" role="group" aria-label="{{ t "common.account" }}"></div>
     </div>
   </div>
-  <div class="tx-ms" id="filter-account-type" data-label="Tipo">
+  <div class="tx-ms" id="filter-account-type" data-label="{{ t "tx.filter_account_type" }}">
     <button type="button" class="tx-ms-trigger" aria-haspopup="true" aria-expanded="false">
-      <span class="tx-ms-text">Tipo</span>
+      <span class="tx-ms-text">{{ t "tx.filter_account_type" }}</span>
       <span class="tx-ms-badge" hidden></span>
       <svg class="tx-ms-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="tx-ms-panel" hidden>
       <div class="tx-ms-actions">
-        <button type="button" class="tx-ms-action" data-ms-all>Marcar todas</button>
-        <button type="button" class="tx-ms-action" data-ms-none>Desmarcar</button>
+        <button type="button" class="tx-ms-action" data-ms-all>{{ t "common.select_all" }}</button>
+        <button type="button" class="tx-ms-action" data-ms-none>{{ t "common.deselect_all" }}</button>
       </div>
-      <div class="tx-ms-options" role="group" aria-label="Tipo"></div>
+      <div class="tx-ms-options" role="group" aria-label="{{ t "tx.filter_account_type" }}"></div>
     </div>
   </div>
-  <div class="tx-ms" id="filter-category" data-label="Categoría">
+  <div class="tx-ms" id="filter-category" data-label="{{ t "common.category" }}">
     <button type="button" class="tx-ms-trigger" aria-haspopup="true" aria-expanded="false">
-      <span class="tx-ms-text">Categoría</span>
+      <span class="tx-ms-text">{{ t "common.category" }}</span>
       <span class="tx-ms-badge" hidden></span>
       <svg class="tx-ms-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="tx-ms-panel" hidden>
       <div class="tx-ms-actions">
-        <button type="button" class="tx-ms-action" data-ms-all>Marcar todas</button>
-        <button type="button" class="tx-ms-action" data-ms-none>Desmarcar</button>
+        <button type="button" class="tx-ms-action" data-ms-all>{{ t "common.select_all" }}</button>
+        <button type="button" class="tx-ms-action" data-ms-none>{{ t "common.deselect_all" }}</button>
       </div>
-      <div class="tx-ms-options" role="group" aria-label="Categoría"></div>
+      <div class="tx-ms-options" role="group" aria-label="{{ t "common.category" }}"></div>
     </div>
   </div>
-  <div class="tx-ms" id="filter-payment-method" data-label="Método">
+  <div class="tx-ms" id="filter-payment-method" data-label="{{ t "tx.filter_method" }}">
     <button type="button" class="tx-ms-trigger" aria-haspopup="true" aria-expanded="false">
-      <span class="tx-ms-text">Método</span>
+      <span class="tx-ms-text">{{ t "tx.filter_method" }}</span>
       <span class="tx-ms-badge" hidden></span>
       <svg class="tx-ms-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
     <div class="tx-ms-panel" hidden>
       <div class="tx-ms-actions">
-        <button type="button" class="tx-ms-action" data-ms-all>Marcar todas</button>
-        <button type="button" class="tx-ms-action" data-ms-none>Desmarcar</button>
+        <button type="button" class="tx-ms-action" data-ms-all>{{ t "common.select_all" }}</button>
+        <button type="button" class="tx-ms-action" data-ms-none>{{ t "common.deselect_all" }}</button>
       </div>
-      <div class="tx-ms-options" role="group" aria-label="Método"></div>
+      <div class="tx-ms-options" role="group" aria-label="{{ t "tx.filter_method" }}"></div>
     </div>
   </div>
 
   <div class="tx-filter-search">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-    <input type="search" id="filter-search-text" class="form-control form-control-sm" placeholder="Buscar..." aria-label="Buscar texto">
+    <input type="search" id="filter-search-text" class="form-control form-control-sm" placeholder="{{ t "common.search_dots" }}" aria-label="{{ t "tx.filter_search_aria" }}">
   </div>
 
   <div class="tx-filter-status">
-    <span id="tx-filter-count" class="tx-filter-count">{{ len .Transactions }} transacciones</span>
-    <button type="button" id="tx-filter-reset-btn" class="btn btn-sm btn-secondary" style="display: none;">Limpiar</button>
+    <span id="tx-filter-count" class="tx-filter-count">{{ tf "tx.count_label" (len .Transactions) }}</span>
+    <button type="button" id="tx-filter-reset-btn" class="btn btn-sm btn-secondary" style="display: none;">{{ t "common.clear" }}</button>
   </div>
   </div>
 </div>
@@ -128,13 +126,13 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th>Date</th>
-        <th>Description / Type</th>
-        <th>Category</th>
-        <th>Account</th>
-        <th>Payment Method</th>
-        <th class="cell-right">Amount</th>
-        <th class="cell-right">Actions</th>
+        <th>{{ t "common.date" }}</th>
+        <th>{{ t "tx.col_desc_type" }}</th>
+        <th>{{ t "common.category" }}</th>
+        <th>{{ t "common.account" }}</th>
+        <th>{{ t "common.payment_method" }}</th>
+        <th class="cell-right">{{ t "common.amount" }}</th>
+        <th class="cell-right">{{ t "common.actions" }}</th>
       </tr>
     </thead>
     <tbody>
@@ -157,23 +155,25 @@
               {{ derefString .Description }}
             {{ else }}
               <span style="color: var(--text-muted); font-style: italic;">
-                {{ if eq .Type "OPENING_BALANCE" }}Initial balance{{ else if eq .Type "TRANSFER" }}Internal transfer{{ else if eq .Type "FX_EXCHANGE" }}{{ exchangeLabel .Exchange }}{{ else }}No description{{ end }}
+                {{ if eq .Type "OPENING_BALANCE" }}{{ t "dashboard.initial_balance" }}{{ else if eq .Type "TRANSFER" }}{{ t "dashboard.internal_transfer" }}{{ else if eq .Type "FX_EXCHANGE" }}{{ exchangeLabel .Exchange }}{{ else }}{{ t "common.no_description" }}{{ end }}
               </span>
             {{ end }}
           </div>
           <div>
             {{ if eq .Type "OPENING_BALANCE" }}
-            <span class="badge badge-opening">Opening balance</span>
+            <span class="badge badge-opening">{{ t "common.opening_balance" }}</span>
             {{ else if eq .Type "INCOME" }}
-            <span class="badge badge-income">Income</span>
+            <span class="badge badge-income">{{ t "common.income" }}</span>
             {{ else if eq .Type "TRANSFER" }}
-            <span class="badge badge-transfer">Transfer</span>
+            <span class="badge badge-transfer">{{ t "common.transfer" }}</span>
             {{ else if eq .Type "FX_EXCHANGE" }}
             <span class="badge badge-exchange">{{ exchangeLabel .Exchange }}</span>
+            {{ else if eq .Type "REFUND" }}
+            <span class="badge badge-income">{{ t "common.refund" }}</span>
             {{ else if eq .Type "INDEX_ADJUSTMENT" }}
-            <span class="badge badge-warning">Indexación</span>
+            <span class="badge badge-warning">{{ t "common.index_adjustment" }}</span>
             {{ else }}
-            <span class="badge badge-expense">Expense</span>
+            <span class="badge badge-expense">{{ t "common.expense" }}</span>
             {{ end }}
           </div>
         </td>
@@ -192,7 +192,7 @@
               {{ .Transfer.SourceAccountName }} &rarr; {{ .Transfer.DestinationAccountName }}
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted);">
-              Internal transfer
+              {{ t "dashboard.internal_transfer" }}
             </div>
           {{ else if and (eq .Type "FX_EXCHANGE") .Exchange }}
             <div style="font-weight: 500;">
@@ -205,7 +205,7 @@
           {{ else }}
             <div style="font-weight: 500;">{{ .AccountName }}</div>
             <div style="font-size: 0.75rem; color: var(--text-muted);">
-              {{ if .Institution }}{{ derefString .Institution }} · {{ end }}{{ .AccountType }}{{ if .AccountSubtype }} ({{ derefSubtype .AccountSubtype }}){{ end }}
+              {{ if .Institution }}{{ derefString .Institution }} · {{ end }}{{ accountTypeLabel .AccountType }}{{ if .AccountSubtype }} ({{ accountSubtypeLabel (derefSubtype .AccountSubtype) }}){{ end }}
             </div>
           {{ end }}
         </td>
@@ -232,13 +232,13 @@
         </td>
         <td class="cell-right">
           {{ if eq .Type "TRANSFER" }}
-          <a href="/transfers/{{ .ID }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+          <a href="/transfers/{{ .ID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
           {{ else if eq .Type "FX_EXCHANGE" }}
-          <a href="/exchanges/{{ .ID }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+          <a href="/exchanges/{{ .ID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
           {{ else if eq .Type "REFUND" }}
-          <a href="/refunds/{{ .ID }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+          <a href="/refunds/{{ .ID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
           {{ else }}
-          <a href="/transactions/{{ .ID }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+          <a href="/transactions/{{ .ID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
           {{ end }}
         </td>
       </tr>
@@ -246,9 +246,9 @@
       <tr id="tx-filter-empty-row" style="display: none;">
         <td colspan="7" class="tx-filter-empty-cell">
           <div class="tx-filter-empty-icon">🔍</div>
-          <div class="tx-filter-empty-title">No se encontraron transacciones</div>
-          <div class="tx-filter-empty-desc">No hay movimientos que coincidan con los filtros aplicados.</div>
-          <button type="button" class="btn btn-sm btn-secondary tx-filter-empty-reset" id="tx-filter-empty-reset-btn">Limpiar filtros</button>
+          <div class="tx-filter-empty-title">{{ t "tx.no_matches_title" }}</div>
+          <div class="tx-filter-empty-desc">{{ t "tx.no_matches_desc" }}</div>
+          <button type="button" class="btn btn-sm btn-secondary tx-filter-empty-reset" id="tx-filter-empty-reset-btn">{{ t "tx.clear_filters" }}</button>
         </td>
       </tr>
     </tbody>

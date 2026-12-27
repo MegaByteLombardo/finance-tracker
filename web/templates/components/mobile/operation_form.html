@@ -1,51 +1,42 @@
 {{ define "operation_form" }}
 <div class="mobile-operation-screen">
-  <!-- Top bar con Cancelar y Título -->
   <div class="operation-screen-header">
-    <a href="javascript:history.back()" class="op-nav-back-link" aria-label="Volver">
+    <a href="javascript:history.back()" class="op-nav-back-link" aria-label="{{ t "common.back" }}">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="19" y1="12" x2="5" y2="12"></line>
         <polyline points="12 19 5 12 12 5"></polyline>
       </svg>
-      <span>Atrás</span>
+      <span>{{ t "mobile.op.back_short" }}</span>
     </a>
-    <h2 class="op-screen-title">Nueva operación</h2>
+    <h2 class="op-screen-title">{{ t "mobile.new_op" }}</h2>
     <div style="width: 48px;"></div>
   </div>
 
-  <!--
-    The action and the field names are rendered by the SERVER for the type it was
-    asked for, not patched in by a script after the first click. Opening this
-    screen with ?type=TRANSFER or ?type=FX_EXCHANGE therefore posts to the right
-    endpoint even if no script runs at all.
-  -->
   <form id="mobile-operation-form" action="{{ .Shape.Action }}" method="POST" class="operation-form-body">
     <input type="hidden" name="return_to" value="/mobile/movimientos">
 
-    <!-- Switcher de Tipo: Gasto / Ingreso / Transferencia / Cambio -->
     <div class="op-type-segmented-control" role="tablist">
       <button type="button" class="op-type-tab {{ if eq .SelectedType "EXPENSE" }}is-active type-expense{{ end }}" data-type="EXPENSE" role="tab" aria-selected="{{ if eq .SelectedType "EXPENSE" }}true{{ else }}false{{ end }}">
-        Gasto
+        {{ t "mobile.op_expense" }}
       </button>
       <button type="button" class="op-type-tab {{ if eq .SelectedType "INCOME" }}is-active type-income{{ end }}" data-type="INCOME" role="tab" aria-selected="{{ if eq .SelectedType "INCOME" }}true{{ else }}false{{ end }}">
-        Ingreso
+        {{ t "mobile.op_income" }}
       </button>
       <button type="button" class="op-type-tab {{ if eq .SelectedType "TRANSFER" }}is-active type-transfer{{ end }}" data-type="TRANSFER" role="tab" aria-selected="{{ if eq .SelectedType "TRANSFER" }}true{{ else }}false{{ end }}">
-        Transferencia
+        {{ t "mobile.op_transfer" }}
       </button>
       <button type="button" class="op-type-tab {{ if eq .SelectedType "FX_EXCHANGE" }}is-active type-exchange{{ end }}" data-type="FX_EXCHANGE" role="tab" aria-selected="{{ if eq .SelectedType "FX_EXCHANGE" }}true{{ else }}false{{ end }}">
-        Cambio
+        {{ t "common.exchange" }}
       </button>
     </div>
     <input type="hidden" id="op-input-type" name="type" value="{{ .SelectedType }}">
 
-    <!-- Display de Monto Grande con selector de moneda -->
     <div class="amount-hero-display">
       <span class="amount-hero-label" id="op-amount-label">
-        {{ if .Shape.ShowDestinationAmount }}Monto entregado{{ else }}Monto de la operación{{ end }}
+        {{ if .Shape.ShowDestinationAmount }}{{ t "mobile.op.amount_exchange" }}{{ else }}{{ t "mobile.op.amount" }}{{ end }}
       </span>
       <div class="amount-hero-input-wrap">
-        <select id="op-currency-select" class="amount-currency-pill" aria-label="Moneda">
+        <select id="op-currency-select" class="amount-currency-pill" aria-label="{{ t "common.currency" }}">
           {{ range .Currencies }}
           <option value="{{ .Code }}">{{ .Code }}{{ if .Symbol }} ({{ derefString .Symbol }}){{ end }}</option>
           {{ else }}
@@ -63,14 +54,12 @@
           inputmode="decimal"
           required
           autocomplete="off"
-          aria-label="Monto"
+          aria-label="{{ t "common.amount" }}"
         >
       </div>
     </div>
 
-    <!-- Campos de selección -->
     <div class="op-fields-container">
-      <!-- Cuenta de origen -->
       <div class="op-field-group">
         <label class="op-field-label" for="op-account-select">
           <span id="label-origin-account">{{ .Shape.OriginLabel }}</span>
@@ -78,7 +67,7 @@
         </label>
         <div class="op-select-wrap">
           <select id="op-account-select" name="{{ .Shape.SourceFieldName }}" class="op-native-select" required>
-            <option value="">Selecciona una cuenta...</option>
+            <option value="">{{ t "common.select_account" }}</option>
             {{ range .Accounts }}
             <option value="{{ .ID }}" data-currency="{{ .CurrencyCode }}">
               {{ .Name }} ({{ .CurrencyCode }}) · {{ formatAmount .BalanceFormatted }}
@@ -89,15 +78,14 @@
         </div>
       </div>
 
-      <!-- Cuenta de destino (Transferencia y Cambio) -->
       <div id="op-destination-group" class="op-field-group" {{ if not .Shape.ShowDestination }}style="display: none;"{{ end }}>
         <label class="op-field-label" for="op-dest-account-select">
-          <span id="label-destination-account">Cuenta de destino</span>
+          <span id="label-destination-account">{{ t "transfers.dest" }}</span>
           <span class="required-star">*</span>
         </label>
         <div class="op-select-wrap">
           <select id="op-dest-account-select" name="destination_account_id" class="op-native-select">
-            <option value="">Selecciona cuenta receptora...</option>
+            <option value="">{{ t "mobile.op.dest_ph" }}</option>
             {{ range .Accounts }}
             <option value="{{ .ID }}" data-currency="{{ .CurrencyCode }}">
               {{ .Name }} ({{ .CurrencyCode }}) · {{ formatAmount .BalanceFormatted }}
@@ -107,18 +95,13 @@
           <svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </div>
         <span id="op-destination-help" class="op-field-help" {{ if not .Shape.ShowDestinationAmount }}style="display: none;"{{ end }}>
-          Debe estar en una moneda distinta a la de origen.
+          {{ t "mobile.op.dest_diff_help" }}
         </span>
       </div>
 
-      <!--
-        Monto recibido. Sólo el cambio de divisas lo tiene, porque sólo él tiene
-        dos montos: lo entregado y lo recibido son cantidades de dos monedas
-        distintas y ninguna se deriva de la otra.
-      -->
       <div id="op-destination-amount-group" class="op-field-group" {{ if not .Shape.ShowDestinationAmount }}style="display: none;"{{ end }}>
         <label class="op-field-label" for="op-destination-amount">
-          <span>Monto recibido</span>
+          <span>{{ t "exchanges.dest_amount" }}</span>
           <span class="required-star">*</span>
         </label>
         <input
@@ -131,17 +114,16 @@
           autocomplete="off"
         >
         <span id="op-implied-rate" class="op-field-help" aria-live="polite">
-          Introduce ambos montos para ver la tasa implícita.
+          {{ t "mobile.op.implied_ph" }}
         </span>
       </div>
 
-      <!-- Categoría (Sólo en Gasto o Ingreso) -->
       <div id="op-category-group" class="op-field-group" {{ if not .Shape.ShowCategory }}style="display: none;"{{ end }}>
         <label class="op-field-label">
-          <span>Categoría</span>
+          <span>{{ t "common.category" }}</span>
           <span class="required-star">*</span>
         </label>
-        <div class="op-category-chips-grid" role="radiogroup" aria-label="Seleccionar categoría">
+        <div class="op-category-chips-grid" role="radiogroup" aria-label="{{ t "common.select_category" }}">
           {{ range $idx, $cat := .Categories }}
           <label class="op-cat-chip {{ if eq $idx 0 }}is-selected{{ end }}" data-cat-type="{{ $cat.Type }}">
             <input type="radio" name="category_id" value="{{ $cat.ID }}" {{ if eq $idx 0 }}checked{{ end }} class="sr-only">
@@ -152,10 +134,9 @@
         </div>
       </div>
 
-      <!-- Método de pago -->
       <div id="op-method-group" class="op-field-group" {{ if not .Shape.ShowPaymentMethod }}style="display: none;"{{ end }}>
         <label class="op-field-label" for="op-method-select">
-          <span>Método de pago / Canal</span>
+          <span>{{ t "mobile.op.method_label" }}</span>
         </label>
         <div class="op-select-wrap">
           <select id="op-method-select" name="payment_method_id" class="op-native-select">
@@ -167,10 +148,9 @@
         </div>
       </div>
 
-      <!-- Fecha -->
       <div class="op-field-group">
         <label class="op-field-label" for="op-date-input">
-          <span>Fecha</span>
+          <span>{{ t "common.date" }}</span>
           <span class="required-star">*</span>
         </label>
         <input
@@ -183,25 +163,21 @@
         >
       </div>
 
-      <!-- Descripción / Concepto -->
       <div class="op-field-group">
         <label class="op-field-label" for="op-description-input">
-          <span>Descripción o Comercio</span>
-          <span class="optional-tag">(Opcional)</span>
+          <span>{{ t "mobile.op.desc_label" }}</span>
+          <span class="optional-tag">{{ t "common.optional" }}</span>
         </label>
         <input
           type="text"
           id="op-description-input"
           name="description"
           class="op-native-input"
-          placeholder="Ej: Automercado Plaza's, Almuerzo..."
+          placeholder="{{ t "mobile.op.desc_ph" }}"
         >
       </div>
     </div>
 
-    <!-- Botón de Confirmación -->
-    <!-- Savings (M7.4): what an expense or a transfer does to the reservations
-           of its USD account. The partial is empty for any other operation. -->
       <div id="op-savings-impact-container"
            hx-get="/savings/impact"
            hx-trigger="load, change from:#op-account-select, keyup changed delay:500ms from:#op-amount-input, click delay:80ms from:.op-type-tab"

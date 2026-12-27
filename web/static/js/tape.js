@@ -113,7 +113,9 @@
       var p = document.createElement('p');
       p.className = 'tape-idle';
       p.setAttribute('data-tape-empty', '');
-      p.textContent = '— TODOS LOS INDICADORES ESTÁN APAGADOS —';
+      var isEN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+      p.textContent = (win && win.dataset && win.dataset.allHidden)
+        || (isEN ? '— ALL INDICATORS ARE HIDDEN —' : '— TODOS LOS INDICADORES ESTÁN APAGADOS —');
       win.appendChild(p);
       return;
     }

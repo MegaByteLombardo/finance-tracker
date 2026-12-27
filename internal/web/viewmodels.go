@@ -30,10 +30,12 @@ type FlashAlert struct {
 
 // PageData is the common structure passed into layout templates
 type PageData struct {
-	Title     string
-	ActiveNav NavItem
-	Alert     *FlashAlert
-	Data      any
+	Title      string
+	ActiveNav  NavItem
+	Alert      *FlashAlert
+	Lang       Lang
+	CurrentURL string
+	Data       any
 }
 
 // DashboardView holds all data needed for the Dashboard page.
@@ -146,7 +148,7 @@ type NetWorthHistoryView struct {
 }
 
 // newHistoryView lays out the chart card from a computed dashboard.
-func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHistoryView {
+func newHistoryView(dash DashboardAnalytics, periods []PeriodOption, lang Lang) NetWorthHistoryView {
 	base := dash.NetWorth.BaseCurrencyCode
 	return NetWorthHistoryView{
 		Available:         true,
@@ -154,7 +156,7 @@ func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHis
 		From:              dash.PeriodFrom,
 		To:                dash.PeriodTo,
 		CurrencyCode:      base,
-		Chart:             BuildNetWorthChart(dash.Points, base, dash.NetWorth.BaseMinorUnit),
+		Chart:             BuildNetWorthChartLang(dash.Points, base, dash.NetWorth.BaseMinorUnit, lang),
 		Change:            dash.Change,
 		IncompleteDays:    dash.IncompleteDays,
 		Gaps:              dash.Gaps,
@@ -169,20 +171,21 @@ func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHis
 // period is computed on its own, and a failure there costs only the card.
 func loadHistory(r *http.Request, logger *slog.Logger, svcs *Services, path string,
 	dash DashboardAnalytics, period, chart DashboardPreset) NetWorthHistoryView {
+	lang := LangFromRequest(r)
 	periods := chartOptions(path, period, chart)
 	if chart == period {
-		return newHistoryView(dash, periods)
+		return newHistoryView(dash, periods, lang)
 	}
 	own, err := svcs.Analytics.Dashboard(r.Context(), chart)
 	if err != nil {
 		logger.Error("computing the net worth chart", slog.String("chart", string(chart)), slog.Any("error", err))
 		return NetWorthHistoryView{
 			Preset:       chart,
-			ErrorMessage: "No se pudo calcular la evolución para este período.",
+			ErrorMessage: T(lang, "dashboard.chart_error"),
 			Periods:      periods,
 		}
 	}
-	return newHistoryView(own, periods)
+	return newHistoryView(own, periods, lang)
 }
 
 // parseChartPreset reads ?chart=. Absent or unrecognised, the chart follows

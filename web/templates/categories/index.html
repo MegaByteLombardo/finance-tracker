@@ -1,36 +1,35 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Categories</h1>
-    <p class="page-subtitle">Organize income sources and expense targets</p>
+    <h1>{{ t "categories.title" }}</h1>
+    <p class="page-subtitle">{{ t "categories.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/categories/new" class="btn btn-primary">+ New Category</a>
+    <a href="/categories/new" class="btn btn-primary">{{ t "categories.new_btn" }}</a>
   </div>
 </div>
 
 <div class="grid grid-cols-2">
-  <!-- Income Categories -->
   <div class="card">
     <div class="card-header">
       <h2 class="card-title" style="display: flex; align-items: center; gap: 8px;">
-        <span class="badge badge-income">Income</span>
-        <span>Income Categories</span>
+        <span class="badge badge-income">{{ t "common.income" }}</span>
+        <span>{{ t "categories.income_title" }}</span>
       </h2>
-      <a href="/categories/new?type=INCOME" class="btn btn-sm btn-secondary">+ Add</a>
+      <a href="/categories/new?type=INCOME" class="btn btn-sm btn-secondary">{{ t "categories.add_btn" }}</a>
     </div>
     <div style="padding: 0;">
       {{ if not .IncomeCategories }}
       <div style="padding: var(--space-6); text-align: center; color: var(--text-muted);">
-        No income categories created yet.
+        {{ t "categories.empty_income" }}
       </div>
       {{ else }}
       <table class="data-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Status</th>
-            <th class="cell-right">Action</th>
+            <th>{{ t "common.name" }}</th>
+            <th>{{ t "common.status" }}</th>
+            <th class="cell-right">{{ t "common.action" }}</th>
           </tr>
         </thead>
         <tbody>
@@ -39,16 +38,16 @@
             <td style="font-weight: 500;">{{ .Name }}</td>
             <td>
               {{ if .IsActive }}
-              <span class="badge badge-active">Active</span>
+              <span class="badge badge-active">{{ t "common.active" }}</span>
               {{ else }}
-              <span class="badge badge-inactive">Archived</span>
+              <span class="badge badge-inactive">{{ t "common.archived" }}</span>
               {{ end }}
             </td>
             <td class="cell-right">
-              <a href="/categories/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">Edit</a>
+              <a href="/categories/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">{{ t "common.edit" }}</a>
               <form action="/categories/{{ .ID }}/toggle" method="POST" style="display: inline;">
                 <button type="submit" class="btn btn-sm btn-secondary">
-                  {{ if .IsActive }}Archive{{ else }}Activate{{ end }}
+                  {{ if .IsActive }}{{ t "common.archive" }}{{ else }}{{ t "common.activate" }}{{ end }}
                 </button>
               </form>
             </td>
@@ -60,27 +59,26 @@
     </div>
   </div>
 
-  <!-- Expense Categories -->
   <div class="card">
     <div class="card-header">
       <h2 class="card-title" style="display: flex; align-items: center; gap: 8px;">
-        <span class="badge badge-expense">Expense</span>
-        <span>Expense Categories</span>
+        <span class="badge badge-expense">{{ t "common.expense" }}</span>
+        <span>{{ t "categories.expense_title" }}</span>
       </h2>
-      <a href="/categories/new?type=EXPENSE" class="btn btn-sm btn-secondary">+ Add</a>
+      <a href="/categories/new?type=EXPENSE" class="btn btn-sm btn-secondary">{{ t "categories.add_btn" }}</a>
     </div>
     <div style="padding: 0;">
       {{ if not .ExpenseCategories }}
       <div style="padding: var(--space-6); text-align: center; color: var(--text-muted);">
-        No expense categories created yet.
+        {{ t "categories.empty_expense" }}
       </div>
       {{ else }}
       <table class="data-table">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Status</th>
-            <th class="cell-right">Action</th>
+            <th>{{ t "common.name" }}</th>
+            <th>{{ t "common.status" }}</th>
+            <th class="cell-right">{{ t "common.action" }}</th>
           </tr>
         </thead>
         <tbody>
@@ -89,16 +87,16 @@
             <td style="font-weight: 500;">{{ .Name }}</td>
             <td>
               {{ if .IsActive }}
-              <span class="badge badge-active">Active</span>
+              <span class="badge badge-active">{{ t "common.active" }}</span>
               {{ else }}
-              <span class="badge badge-inactive">Archived</span>
+              <span class="badge badge-inactive">{{ t "common.archived" }}</span>
               {{ end }}
             </td>
             <td class="cell-right">
-              <a href="/categories/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">Edit</a>
+              <a href="/categories/{{ .ID }}/edit" class="btn btn-sm btn-secondary" style="margin-right: 4px;">{{ t "common.edit" }}</a>
               <form action="/categories/{{ .ID }}/toggle" method="POST" style="display: inline;">
                 <button type="submit" class="btn btn-sm btn-secondary">
-                  {{ if .IsActive }}Archive{{ else }}Activate{{ end }}
+                  {{ if .IsActive }}{{ t "common.archive" }}{{ else }}{{ t "common.activate" }}{{ end }}
                 </button>
               </form>
             </td>

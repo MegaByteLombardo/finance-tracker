@@ -14,7 +14,16 @@
 
   const CANVAS_WIDTH = 1000;
   const CANVAS_HEIGHT = 240;
-  const GAP_MESSAGE = 'Sin tasa de cambio: este día no se puede valorar';
+
+  function gapMessage(plot) {
+    if (plot && plot.dataset && plot.dataset.gapMessage) {
+      return plot.dataset.gapMessage;
+    }
+    const isEN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+    return isEN
+      ? 'No exchange rate: this day cannot be valued'
+      : 'Sin tasa de cambio: este día no se puede valorar';
+  }
 
   // Parsed data, per data element. A swapped-in chart has a new element, so a
   // stale entry is never reused and is collected with the old element.
@@ -72,7 +81,7 @@
 
     p.tooltip.classList.toggle('is-gap', !day.ok);
     p.tooltip.querySelector('.nw-chart-tooltip-date').textContent = day.d;
-    p.tooltip.querySelector('.nw-chart-tooltip-value').textContent = day.ok ? day.v : GAP_MESSAGE;
+    p.tooltip.querySelector('.nw-chart-tooltip-value').textContent = day.ok ? day.v : gapMessage(plot);
     p.tooltip.hidden = false;
 
     // A gap is never drawn as a point, so it gets no dot either.

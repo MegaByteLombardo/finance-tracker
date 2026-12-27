@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Exchange Currency</h1>
-    <p class="page-subtitle">Record money actually exchanged between two of your accounts, in two different currencies</p>
+    <h1>{{ t "exchanges.new_title" }}</h1>
+    <p class="page-subtitle">{{ t "exchanges.new_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="{{ .ReturnTo }}" class="btn btn-secondary">&larr; Back</a>
+    <a href="{{ .ReturnTo }}" class="btn btn-secondary">&larr; {{ t "common.back" }}</a>
   </div>
 </div>
 
@@ -18,16 +18,15 @@
 
   <form action="/exchanges" method="POST">
     <input type="hidden" name="return_to" value="{{ .ReturnTo }}">
-    <!-- Source: the account the money leaves, and how much was delivered -->
     <div class="form-group">
       <label class="form-label" for="source_account_id">
-        From Account (delivered) <span class="required-indicator">*</span>
+        {{ t "exchanges.source" }} <span class="required-indicator">*</span>
       </label>
       <select class="form-control {{ if .HasError "source_account_id" }}is-invalid{{ end }}"
               id="source_account_id"
               name="source_account_id"
               required>
-        <option value="">Select the account the money leaves...</option>
+        <option value="">{{ t "exchanges.source_ph" }}</option>
         {{ range .Accounts }}
         <option value="{{ .ID }}" data-currency="{{ .CurrencyCode }}"{{ if $.MinorUnits }} data-minor-unit="{{ index $.MinorUnits .CurrencyCode }}"{{ end }} {{ if eq $.SourceAccountID .ID }}selected{{ end }}>
           {{ .Name }} ({{ .CurrencyCode }}){{ if .Institution }} &middot; {{ derefString .Institution }}{{ end }}
@@ -41,7 +40,7 @@
 
     <div class="form-group">
       <label class="form-label" for="source_amount">
-        Amount delivered <span class="required-indicator">*</span>
+        {{ t "exchanges.source_amount" }} <span class="required-indicator">*</span>
         <span id="source-currency-badge" class="badge badge-transfer">{{ .SourceCurrencyCode }}</span>
       </label>
       <input type="text"
@@ -58,19 +57,18 @@
       {{ if .HasError "source_amount" }}
       <div class="form-error">{{ .Error "source_amount" }}</div>
       {{ end }}
-      <div class="form-help">What actually left the account, in its own currency.</div>
+      <div class="form-help">{{ t "exchanges.source_help" }}</div>
     </div>
 
-    <!-- Destination: the account the money arrives in, and how much was received -->
     <div class="form-group">
       <label class="form-label" for="destination_account_id">
-        To Account (received) <span class="required-indicator">*</span>
+        {{ t "exchanges.dest" }} <span class="required-indicator">*</span>
       </label>
       <select class="form-control {{ if .HasError "destination_account_id" }}is-invalid{{ end }}"
               id="destination_account_id"
               name="destination_account_id"
               required>
-        <option value="">Select the account the money arrives in...</option>
+        <option value="">{{ t "exchanges.dest_ph" }}</option>
         {{ range .Accounts }}
         <option value="{{ .ID }}" data-currency="{{ .CurrencyCode }}"{{ if $.MinorUnits }} data-minor-unit="{{ index $.MinorUnits .CurrencyCode }}"{{ end }} {{ if eq $.DestinationAccountID .ID }}selected{{ end }}>
           {{ .Name }} ({{ .CurrencyCode }}){{ if .Institution }} &middot; {{ derefString .Institution }}{{ end }}
@@ -81,14 +79,13 @@
       <div class="form-error">{{ .Error "destination_account_id" }}</div>
       {{ end }}
       <div class="form-help">
-        Must be in a <strong>different</strong> currency from the source. Two accounts in the same currency
-        are an <a href="/transfers/new?return_to={{ .ReturnTo }}">internal transfer</a>, not an exchange.
+        {{ t "exchanges.dest_help_pre" }}<strong>{{ t "exchanges.dest_help_strong" }}</strong>{{ t "exchanges.dest_help_mid" }}<a href="/transfers/new?return_to={{ .ReturnTo }}">{{ t "exchanges.dest_help_link" }}</a>{{ t "exchanges.dest_help_end" }}
       </div>
     </div>
 
     <div class="form-group">
       <label class="form-label" for="destination_amount">
-        Amount received <span class="required-indicator">*</span>
+        {{ t "exchanges.dest_amount" }} <span class="required-indicator">*</span>
         <span id="destination-currency-badge" class="badge badge-transfer">{{ .DestinationCurrencyCode }}</span>
       </label>
       <input type="text"
@@ -105,21 +102,18 @@
       {{ if .HasError "destination_amount" }}
       <div class="form-error">{{ .Error "destination_amount" }}</div>
       {{ end }}
-      <div class="form-help">What actually arrived, in its own currency. If a commission was deducted, enter
-        the amounts that really moved &mdash; the implied rate then shows what the exchange cost.</div>
+      <div class="form-help">{{ t "exchanges.dest_help" }}</div>
     </div>
 
-    <!-- Implied rate. A preview only; the backend derives the rate it records. -->
     <div class="form-group">
-      <label class="form-label">Implied rate</label>
-      <div id="implied-rate" class="form-control font-mono" aria-live="polite">Enter both amounts to see the rate</div>
-      <div class="form-help">Shown for orientation while you type. The rate that is recorded is derived by
-        Finance Tracker from the two amounts, and no rate is stored on the transaction.</div>
+      <label class="form-label">{{ t "exchanges.implied_rate" }}</label>
+      <div id="implied-rate" class="form-control font-mono" aria-live="polite" data-empty-rate="{{ t "exchanges.enter_both" }}">{{ t "exchanges.enter_both" }}</div>
+      <div class="form-help">{{ t "exchanges.rate_help" }}</div>
     </div>
 
     <div class="form-group">
       <label class="form-label" for="effective_date">
-        Effective Date <span class="required-indicator">*</span>
+        {{ t "common.effective_date" }} <span class="required-indicator">*</span>
       </label>
       <input type="date"
              class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
@@ -134,14 +128,14 @@
 
     <div class="form-group">
       <label class="form-label" for="description">
-        Description <span class="form-label-optional">(Optional)</span>
+        {{ t "common.description" }} <span class="form-label-optional">{{ t "common.optional" }}</span>
       </label>
       <input type="text"
              class="form-control {{ if .HasError "description" }}is-invalid{{ end }}"
              id="description"
              name="description"
              value="{{ .Description }}"
-             placeholder="e.g. Compra de divisas"
+             placeholder="{{ t "exchanges.desc_ph" }}"
              maxlength="255">
       {{ if .HasError "description" }}
       <div class="form-error">{{ .Error "description" }}</div>
@@ -149,8 +143,8 @@
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Record Exchange</button>
-      <a href="{{ .ReturnTo }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ t "exchanges.submit" }}</button>
+      <a href="{{ .ReturnTo }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
     </div>
   </form>
 </div>

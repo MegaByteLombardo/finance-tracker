@@ -2,95 +2,94 @@
 {{/* The issuer's terms, shared by opening a card and editing its terms. The
      dot is the form; .Terms holds the fields as typed. Anything unknown is left
      empty, never zero: nothing is derived from a figure nobody stated. */}}
-<h2 class="form-section-title">Condiciones del emisor</h2>
+<h2 class="form-section-title">{{ t "cards.terms_title" }}</h2>
 
 <div class="form-row form-row-aligned">
   <div class="form-group">
-    <label class="form-label" for="product_name">Producto</label>
+    <label class="form-label" for="product_name">{{ t "cards.product" }}</label>
     <input type="text" class="form-control {{ if .HasError "product_name" }}is-invalid{{ end }}" id="product_name"
-           name="product_name" value="{{ .Terms.ProductName }}" maxlength="120" placeholder="p. ej. Mastercard Black">
+           name="product_name" value="{{ .Terms.ProductName }}" maxlength="120" placeholder="{{ t "cards.product_ph" }}">
     {{ if .HasError "product_name" }}<div class="form-error">{{ .Error "product_name" }}</div>{{ end }}
   </div>
   <div class="form-group">
-    <label class="form-label" for="credit_limit">Límite de crédito</label>
+    <label class="form-label" for="credit_limit">{{ t "cards.credit_limit" }}</label>
     <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "credit_limit" }}is-invalid{{ end }}"
-           id="credit_limit" name="credit_limit" value="{{ .Terms.CreditLimit }}" placeholder="Vacío si no lo conoces"
+           id="credit_limit" name="credit_limit" value="{{ .Terms.CreditLimit }}" placeholder="{{ t "cards.unknown_empty" }}"
            data-type="currency" data-minor-unit="{{ .MinorUnit }}" data-minor-unit-from="currency_code" autocomplete="off">
     {{ if .HasError "credit_limit" }}<div class="form-error">{{ .Error "credit_limit" }}</div>{{ end }}
-    <div class="form-help">Para aumentos reales de línea o ajustes por indexación, usa "Límite e histórico" o "Ajuste por indexación" para guardar la fecha y el motivo.</div>
+    <div class="form-help">{{ t "cards.limit_help" }}</div>
   </div>
 </div>
 
 <div class="form-row form-row-aligned">
   <div class="form-group">
-    <label class="form-label" for="statement_day">Día de corte <span class="required-indicator">*</span></label>
+    <label class="form-label" for="statement_day">{{ t "cards.statement_day" }} <span class="required-indicator">*</span></label>
     <input type="number" min="1" max="31" class="form-control {{ if .HasError "statement_day" }}is-invalid{{ end }}"
            id="statement_day" name="statement_day" value="{{ .Terms.StatementDay }}" required>
     {{ if .HasError "statement_day" }}<div class="form-error">{{ .Error "statement_day" }}</div>{{ end }}
-    <div class="form-help">En un mes sin ese día, el corte es el último día del mes.</div>
+    <div class="form-help">{{ t "cards.statement_day_help" }}</div>
   </div>
   <div class="form-group">
-    <label class="form-label" for="due_days">Días hasta el vencimiento</label>
+    <label class="form-label" for="due_days">{{ t "cards.due_days" }}</label>
     <input type="number" min="1" max="60" class="form-control {{ if .HasError "due_days" }}is-invalid{{ end }}"
-           id="due_days" name="due_days" value="{{ .Terms.DueDays }}" placeholder="Vacío si no los conoces">
+           id="due_days" name="due_days" value="{{ .Terms.DueDays }}" placeholder="{{ t "cards.due_days_ph" }}">
     {{ if .HasError "due_days" }}<div class="form-error">{{ .Error "due_days" }}</div>{{ end }}
-    <div class="form-help">Días después del corte. Si no se conoce, nada se marcará como vencido.</div>
+    <div class="form-help">{{ t "cards.due_days_help" }}</div>
   </div>
 </div>
 
 <div class="form-row form-row-aligned">
   <div class="form-group">
-    <label class="form-label" for="processing_days">Procesamiento de un pago</label>
+    <label class="form-label" for="processing_days">{{ t "cards.processing_days" }}</label>
     <input type="number" min="0" max="10" class="form-control {{ if .HasError "processing_days" }}is-invalid{{ end }}"
            id="processing_days" name="processing_days" value="{{ .Terms.ProcessingDays }}">
     {{ if .HasError "processing_days" }}<div class="form-error">{{ .Error "processing_days" }}</div>{{ end }}
-    <div class="form-help">Días hábiles que tarda el banco en aplicar tu pago. Se usará para avisarte si un pago llega tarde; si no lo sabes, deja 0.</div>
+    <div class="form-help">{{ t "cards.processing_help" }}</div>
   </div>
   <div class="form-group">
-    <label class="form-label" for="default_payment_method_id">Método de pago por defecto</label>
+    <label class="form-label" for="default_payment_method_id">{{ t "cards.default_method" }}</label>
     <select class="form-control" id="default_payment_method_id" name="default_payment_method_id">
-      <option value="">Ninguno</option>
+      <option value="">{{ t "common.none" }}</option>
       {{ range .Methods }}{{ if .IsActive }}
       <option value="{{ .ID }}" {{ if eq $.Terms.DefaultPaymentMethodID .ID }}selected{{ end }}>{{ .Name }}</option>
       {{ end }}{{ end }}
     </select>
-    <div class="form-help">Se preselecciona al registrar una compra.</div>
+    <div class="form-help">{{ t "cards.default_method_help" }}</div>
   </div>
 </div>
 
-<h2 class="form-section-title">Denominación de la deuda</h2>
+<h2 class="form-section-title">{{ t "cards.denom_section" }}</h2>
 
 <div class="form-row form-row-aligned">
   <div class="form-group">
-    <label class="form-label" for="denomination">Denominación</label>
+    <label class="form-label" for="denomination">{{ t "cards.denom_label" }}</label>
     <select class="form-control {{ if .HasError "denomination" }}is-invalid{{ end }}" id="denomination" name="denomination">
-      <option value="NOMINAL" {{ if eq .Terms.Denomination "NOMINAL" }}selected{{ end }}>Nominal (monto fijo en la moneda)</option>
-      <option value="INDEXED" {{ if eq .Terms.Denomination "INDEXED" }}selected{{ end }}>Indexada (UVC)</option>
+      <option value="NOMINAL" {{ if eq .Terms.Denomination "NOMINAL" }}selected{{ end }}>{{ t "cards.denom_nominal_opt" }}</option>
+      <option value="INDEXED" {{ if eq .Terms.Denomination "INDEXED" }}selected{{ end }}>{{ t "cards.denom_indexed_opt" }}</option>
     </select>
     {{ if .HasError "denomination" }}<div class="form-error">{{ .Error "denomination" }}</div>{{ end }}
-    <div class="form-help">Nominal: debes un monto fijo. Indexada: la deuda se recalcula según la UVC.</div>
+    <div class="form-help">{{ t "cards.denom_help" }}</div>
   </div>
   <div class="form-group">
-    <label class="form-label" for="denomination_confirmed">Verificación</label>
+    <label class="form-label" for="denomination_confirmed">{{ t "cards.verification" }}</label>
     <label class="form-check">
       <input type="checkbox" id="denomination_confirmed" name="denomination_confirmed" value="1" {{ if .Terms.DenominationConfirmed }}checked{{ end }}>
-      Lo verifiqué en el contrato
+      {{ t "cards.verified_check" }}
     </label>
-    <div class="form-help">Márcala solo si el contrato dice si la deuda es nominal o indexada a la UVC. Si no, se muestra como supuesto.</div>
+    <div class="form-help">{{ t "cards.verified_help" }}</div>
   </div>
 </div>
 
-<h2 class="form-section-title">Devoluciones</h2>
+<h2 class="form-section-title">{{ t "cards.refunds_section" }}</h2>
 
 <div class="form-row form-row-aligned">
   <div class="form-group">
-    <label class="form-label" for="refund_policy">Una devolución después del corte</label>
+    <label class="form-label" for="refund_policy">{{ t "cards.refund_after_cut" }}</label>
     <select class="form-control {{ if .HasError "refund_policy" }}is-invalid{{ end }}" id="refund_policy" name="refund_policy">
-      <option value="NEXT_STATEMENT" {{ if ne .Terms.RefundPolicy "REDUCES_BILLED" }}selected{{ end }}>Aparece en el próximo estado de cuenta</option>
-      <option value="REDUCES_BILLED" {{ if eq .Terms.RefundPolicy "REDUCES_BILLED" }}selected{{ end }}>Reduce lo facturado del estado vigente</option>
+      <option value="NEXT_STATEMENT" {{ if ne .Terms.RefundPolicy "REDUCES_BILLED" }}selected{{ end }}>{{ t "cards.refund_next_opt" }}</option>
+      <option value="REDUCES_BILLED" {{ if eq .Terms.RefundPolicy "REDUCES_BILLED" }}selected{{ end }}>{{ t "cards.refund_reduces_opt" }}</option>
     </select>
-    <div class="form-help">Siempre baja la deuda. Esto solo decide si el banco descuenta la devolución de lo que ya facturó.
-      Nunca cuenta como pago ni reduce el mínimo. Si no lo sabes, deja la primera: el próximo estado de cuenta lo mostrará.</div>
+    <div class="form-help">{{ t "cards.refund_help" }}</div>
   </div>
 </div>
 {{ end }}

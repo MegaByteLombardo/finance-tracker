@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Edit Account</h1>
-    <p class="page-subtitle">Update account details</p>
+    <h1>{{ t "accounts.edit_title" }}</h1>
+    <p class="page-subtitle">{{ t "accounts.edit_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/accounts" class="btn btn-secondary">&larr; Back to Accounts</a>
+    <a href="/accounts" class="btn btn-secondary">&larr; {{ t "accounts.back_to" }}</a>
   </div>
 </div>
 
@@ -19,14 +19,14 @@
   <form action="/accounts/{{ .ID }}" method="POST">
     <div class="form-group">
       <label class="form-label" for="name">
-        Account Name <span class="required-indicator">*</span>
+        {{ t "accounts.col_name" }} <span class="required-indicator">*</span>
       </label>
       <input type="text"
              class="form-control {{ if .HasError "name" }}is-invalid{{ end }}"
              id="name"
              name="name"
              value="{{ .Name }}"
-             placeholder="e.g. Mercantil USD, Main Checking, Cash Wallet"
+             placeholder="{{ t "accounts.name_placeholder" }}"
              maxlength="120"
              required>
       {{ if .HasError "name" }}
@@ -37,14 +37,12 @@
     <div class="form-row">
       <div class="form-group">
         <label class="form-label" for="type">
-          Account Type <span class="required-indicator">*</span>
+          {{ t "accounts.account_type" }} <span class="required-indicator">*</span>
         </label>
         {{ if .Type.IsLiability }}
-        <!-- A liability stays one (TD-089): the type is fixed, and the card's
-             terms are edited on its own page. -->
         <input type="hidden" name="type" value="{{ .Type }}">
         <input type="text" class="form-control" value="{{ accountTypeLabel .Type }}" readonly>
-        <div class="form-help">Una cuenta no pasa de pasivo a activo. <a href="/cards/{{ .ID }}/edit">Condiciones de la tarjeta &rarr;</a></div>
+        <div class="form-help">{{ t "accounts.liability_fixed" }} <a href="/cards/{{ .ID }}/edit">{{ t "accounts.card_terms_link" }} &rarr;</a></div>
         {{ else }}
         <select class="form-control {{ if .HasError "type" }}is-invalid{{ end }}"
                 id="type"
@@ -53,10 +51,10 @@
                 hx-target="#subtype-container"
                 hx-swap="innerHTML"
                 required>
-          <option value="BANK" {{ if eq .Type "BANK" }}selected{{ end }}>BANK (Institution)</option>
-          <option value="CASH" {{ if eq .Type "CASH" }}selected{{ end }}>CASH (Physical)</option>
-          <option value="WALLET" {{ if eq .Type "WALLET" }}selected{{ end }}>WALLET (Digital)</option>
-          <option value="OTHER" {{ if eq .Type "OTHER" }}selected{{ end }}>OTHER</option>
+          <option value="BANK" {{ if eq .Type "BANK" }}selected{{ end }}>{{ t "accounts.type_bank" }}</option>
+          <option value="CASH" {{ if eq .Type "CASH" }}selected{{ end }}>{{ t "accounts.type_cash" }}</option>
+          <option value="WALLET" {{ if eq .Type "WALLET" }}selected{{ end }}>{{ t "accounts.type_wallet" }}</option>
+          <option value="OTHER" {{ if eq .Type "OTHER" }}selected{{ end }}>{{ t "accounts.type_other" }}</option>
         </select>
         {{ end }}
         {{ if .HasError "type" }}
@@ -66,7 +64,7 @@
 
       <div class="form-group">
         <label class="form-label">
-          Currency (Read-only)
+          {{ t "accounts.currency_ro" }}
         </label>
         <input type="text"
                class="form-control"
@@ -74,7 +72,7 @@
                readonly
                disabled
                style="background-color: var(--bg-surface); cursor: not-allowed;">
-        <div class="form-help">An account's currency is fixed and cannot be modified.</div>
+        <div class="form-help">{{ t "accounts.currency_fixed" }}</div>
       </div>
     </div>
 
@@ -82,17 +80,17 @@
       {{ if isBank .Type }}
       <div class="form-group" id="subtype-group">
         <label class="form-label" for="subtype">
-          Account Subtype <span class="required-indicator">*</span>
+          {{ t "accounts.subtype_label" }} <span class="required-indicator">*</span>
         </label>
         <select class="form-control {{ if .HasError "subtype" }}is-invalid{{ end }}" id="subtype" name="subtype" required>
-          <option value="">Select checking or savings...</option>
-          <option value="CHECKING" {{ if eq .Subtype "CHECKING" }}selected{{ end }}>Checking</option>
-          <option value="SAVINGS" {{ if eq .Subtype "SAVINGS" }}selected{{ end }}>Savings</option>
+          <option value="">{{ t "accounts.subtype_prompt" }}</option>
+          <option value="CHECKING" {{ if eq .Subtype "CHECKING" }}selected{{ end }}>{{ t "accounts.subtype_checking" }}</option>
+          <option value="SAVINGS" {{ if eq .Subtype "SAVINGS" }}selected{{ end }}>{{ t "accounts.subtype_savings" }}</option>
         </select>
         {{ if .HasError "subtype" }}
         <div class="form-error">{{ .Error "subtype" }}</div>
         {{ end }}
-        <div class="form-help">Bank accounts require a subtype (Checking or Savings).</div>
+        <div class="form-help">{{ t "accounts.subtype_help" }}</div>
       </div>
       {{ else }}
       <div id="subtype-group"></div>
@@ -101,14 +99,14 @@
 
     <div class="form-group">
       <label class="form-label" for="institution">
-        Institution
+        {{ t "common.institution" }}
       </label>
       <input type="text"
              class="form-control {{ if .HasError "institution" }}is-invalid{{ end }}"
              id="institution"
              name="institution"
              value="{{ .Institution }}"
-             placeholder="e.g. Mercantil, Banesco, Chase (optional)"
+             placeholder="{{ t "accounts.inst_placeholder" }}"
              maxlength="120">
       {{ if .HasError "institution" }}
       <div class="form-error">{{ .Error "institution" }}</div>
@@ -116,36 +114,34 @@
     </div>
 
     <div class="form-actions">
-      <a href="/accounts" class="btn btn-secondary">Cancel</a>
-      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="/accounts" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "common.save_changes" }}</button>
     </div>
   </form>
 </div>
 
-<!-- Archive / restore. A separate form, because forms cannot nest. Archiving is
-     visibility only: the account's money keeps counting in the net worth (TD-064). -->
 <div class="form-card" style="margin-top: var(--space-5);">
   <h2 style="font-size: 1rem; margin: 0 0 var(--space-2) 0;">
-    Estado: {{ if .IsActive }}<span class="badge badge-active">Activa</span>{{ else }}<span class="badge badge-inactive">Archivada</span>{{ end }}
+    {{ t "common.status" }}: {{ if .IsActive }}<span class="badge badge-active">{{ t "common.active" }}</span>{{ else }}<span class="badge badge-inactive">{{ t "common.archived" }}</span>{{ end }}
   </h2>
   {{ if .IsActive }}
   <p class="text-muted" style="font-size: 0.875rem;">
-    Archivar retira la cuenta de los formularios: deja de ofrecerse para movimientos nuevos y pasa a la sección de archivadas. No borra nada y se puede deshacer.
+    {{ t "accounts.archive_desc" }}
     {{ if ne .BalanceMinor 0 }}
-    <br><strong>Saldo actual: {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }}.</strong>
-    Ese dinero seguirá contando en el patrimonio neto, hoy y en el histórico.
+    <br><strong>{{ tf "accounts.archive_bal_strong" (formatAmount .BalanceFormatted) .CurrencyCode }}</strong>
+    {{ t "accounts.archive_bal_note" }}
     {{ end }}
   </p>
   <form action="/accounts/{{ .ID }}/archive" method="POST">
-    <button type="submit" class="btn btn-secondary">Archivar cuenta</button>
+    <button type="submit" class="btn btn-secondary">{{ t "accounts.archive_btn" }}</button>
   </form>
   {{ else }}
   <p class="text-muted" style="font-size: 0.875rem;">
-    La cuenta está archivada: no se ofrece para movimientos nuevos.
-    {{ if ne .BalanceMinor 0 }}<br><strong>Conserva un saldo de {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }}</strong>, que sigue contando en el patrimonio neto.{{ end }}
+    {{ t "accounts.archived_desc" }}
+    {{ if ne .BalanceMinor 0 }}<br><strong>{{ tf "accounts.archived_keep_bal" (formatAmount .BalanceFormatted) .CurrencyCode }}</strong>{{ t "accounts.archived_keep_note" }}{{ end }}
   </p>
   <form action="/accounts/{{ .ID }}/restore" method="POST">
-    <button type="submit" class="btn btn-primary">Restaurar cuenta</button>
+    <button type="submit" class="btn btn-primary">{{ t "accounts.restore_btn" }}</button>
   </form>
   {{ end }}
 </div>

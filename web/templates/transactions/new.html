@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Record Transaction</h1>
-    <p class="page-subtitle">Enter an income or expense movement into the ledger</p>
+    <h1>{{ t "tx.new_title" }}</h1>
+    <p class="page-subtitle">{{ t "tx.new_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/transactions" class="btn btn-secondary">&larr; Back to Transactions</a>
+    <a href="/transactions" class="btn btn-secondary">&larr; {{ t "tx.back_to" }}</a>
   </div>
 </div>
 
@@ -16,25 +16,23 @@
   </div>
   {{ end }}
 
-  <!-- Transaction Type Switcher -->
   <div class="segmented-control" role="tablist">
     <a href="/transactions/new?type=EXPENSE"
        class="segment-btn {{ if eq .Type "EXPENSE" }}active-expense{{ end }}">
-      Expense
+      {{ t "common.expense" }}
     </a>
     <a href="/transactions/new?type=INCOME"
        class="segment-btn {{ if eq .Type "INCOME" }}active-income{{ end }}">
-      Income
+      {{ t "common.income" }}
     </a>
   </div>
 
   <form action="/transactions" method="POST">
     <input type="hidden" name="type" value="{{ .Type }}">
 
-    <!-- Account Selection -->
     <div class="form-group">
       <label class="form-label" for="account_id">
-        Account <span class="required-indicator">*</span>
+        {{ t "common.account" }} <span class="required-indicator">*</span>
       </label>
       <select class="form-control {{ if .HasError "account_id" }}is-invalid{{ end }}"
               id="account_id"
@@ -43,7 +41,7 @@
               hx-target="#currency-display-container"
               hx-swap="innerHTML"
               required>
-        <option value="">Select account...</option>
+        <option value="">{{ t "common.select_account" }}</option>
         {{ range .Accounts }}
         <option value="{{ .ID }}" {{ if eq $.AccountID .ID }}selected{{ end }}>
           {{ .Name }} ({{ .CurrencyCode }}){{ if .Institution }} &middot; {{ derefString .Institution }}{{ end }}
@@ -55,30 +53,28 @@
       {{ end }}
     </div>
 
-    <!-- Currency Display (Read-only, derived from Account) -->
     <div id="currency-display-container">
       <div id="currency-display-box" class="form-group">
-        <label class="form-label">Currency (Read-only)</label>
+        <label class="form-label">{{ t "accounts.currency_ro" }}</label>
         <input type="text"
                class="form-control"
-               value="{{ if .SelectedCurrencyCode }}{{ .SelectedCurrencyCode }}{{ if .SelectedCurrencySymbol }} ({{ derefString .SelectedCurrencySymbol }}){{ end }}{{ else }}Select an account to view currency{{ end }}"
+               value="{{ if .SelectedCurrencyCode }}{{ .SelectedCurrencyCode }}{{ if .SelectedCurrencySymbol }} ({{ derefString .SelectedCurrencySymbol }}){{ end }}{{ else }}{{ t "tx.currency_ro_ph" }}{{ end }}"
                readonly>
-        <div class="form-help">Transaction currency is strictly derived from the selected account.</div>
+        <div class="form-help">{{ t "tx.currency_derived_help" }}</div>
       </div>
     </div>
 
-    <!-- Amount & Effective Date -->
     <div class="form-row">
       <div class="form-group">
         <label class="form-label" for="amount">
-          Amount <span class="required-indicator">*</span>
+          {{ t "common.amount" }} <span class="required-indicator">*</span>
         </label>
         <input type="text"
                class="form-control {{ if .HasError "amount" }}is-invalid{{ end }}"
                id="amount"
                name="amount"
                value="{{ .Amount }}"
-               placeholder="e.g. 25.50"
+               placeholder="25.50"
                data-type="currency"
                data-minor-unit="{{ .SelectedCurrencyMinorUnit }}"
                inputmode="decimal"
@@ -87,12 +83,12 @@
         {{ if .HasError "amount" }}
         <div class="form-error">{{ .Error "amount" }}</div>
         {{ end }}
-        <div class="form-help">Enter a positive amount, at the precision the selected currency uses.</div>
+        <div class="form-help">{{ t "tx.amount_positive_help" }}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="effective_date">
-          Effective Date <span class="required-indicator">*</span>
+          {{ t "common.effective_date" }} <span class="required-indicator">*</span>
         </label>
         <input type="date"
                class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
@@ -106,7 +102,6 @@
       </div>
     </div>
     {{ if eq .Type "EXPENSE" }}
-    <!-- Savings (M7.4): what this expense does to the reservations of its USD account. -->
     <div id="savings-impact-container"
          hx-get="/savings/impact"
          hx-trigger="load, change from:#account_id, keyup changed delay:500ms from:#amount"
@@ -114,17 +109,17 @@
          hx-swap="innerHTML"></div>
     {{ end }}
 
-    <!-- Category Selection -->
     <div id="category-container">
       <div id="category-group" class="form-group">
+        {{ $typeLabel := t "common.expense" }}{{ if eq .Type "INCOME" }}{{ $typeLabel = t "common.income" }}{{ end }}
         <label class="form-label" for="category_id">
-          Category ({{ .Type }}) <span class="required-indicator">*</span>
+          {{ tf "tx.category_typed" $typeLabel }} <span class="required-indicator">*</span>
         </label>
         <select class="form-control {{ if .HasError "category_id" }}is-invalid{{ end }}"
                 id="category_id"
                 name="category_id"
                 required>
-          <option value="">Select {{ .Type }} category...</option>
+          <option value="">{{ tf "tx.select_category_type" (lower $typeLabel) }}</option>
           {{ range .Categories }}
           <option value="{{ .ID }}" {{ if eq $.CategoryID .ID }}selected{{ end }}>
             {{ .Name }}
@@ -136,16 +131,15 @@
         {{ end }}
         {{ if not .Categories }}
         <div class="form-help" style="color: var(--danger);">
-          No active {{ .Type }} categories available. <a href="/categories/new" target="_blank" style="color: var(--accent); text-decoration: underline;">Create category</a>
+          {{ tf "tx.no_active_cats" (lower $typeLabel) }} <a href="/categories/new" target="_blank" style="color: var(--accent); text-decoration: underline;">{{ t "dashboard.create_category" }}</a>
         </div>
         {{ end }}
       </div>
     </div>
 
-    <!-- Payment Method -->
     <div class="form-group">
       <label class="form-label" for="payment_method_id">
-        Payment method <span class="required">*</span>
+        {{ t "common.payment_method" }} <span class="required">*</span>
       </label>
       <select class="form-control {{ if .HasError "payment_method_id" }}is-invalid{{ end }}"
               id="payment_method_id"
@@ -159,21 +153,20 @@
       <div class="form-error">{{ .Error "payment_method_id" }}</div>
       {{ end }}
       <div class="form-help">
-        “Bank transfer” describe cómo se realizó este movimiento con el exterior. Para mover fondos entre cuentas propias, usa <a href="/transfers/new" style="text-decoration: underline; color: inherit; font-weight: 500;">Transferencia interna</a>.
+        {{ t "tx.bank_transfer_help" }}<a href="/transfers/new" style="text-decoration: underline; color: inherit; font-weight: 500;">{{ t "tx.internal_transfer_lc" }}</a>.
       </div>
     </div>
 
-    <!-- Description -->
     <div class="form-group">
       <label class="form-label" for="description">
-        Description
+        {{ t "common.description" }}
       </label>
       <input type="text"
              class="form-control {{ if .HasError "description" }}is-invalid{{ end }}"
              id="description"
              name="description"
              value="{{ .Description }}"
-             placeholder="e.g. Grocery shopping, monthly salary (optional)"
+             placeholder="{{ t "tx.desc_ph" }}"
              maxlength="255">
       {{ if .HasError "description" }}
       <div class="form-error">{{ .Error "description" }}</div>
@@ -181,9 +174,9 @@
     </div>
 
     <div class="form-actions">
-      <a href="/transactions" class="btn btn-secondary">Cancel</a>
-      <button type="submit" class="btn {{ if eq .Type "INCOME" }}btn-primary{{ else }}btn-primary{{ end }}">
-        Save {{ if eq .Type "INCOME" }}Income{{ else }}Expense{{ end }}
+      <a href="/transactions" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">
+        {{ if eq .Type "INCOME" }}{{ t "tx.save_income" }}{{ else }}{{ t "tx.save_expense" }}{{ end }}
       </button>
     </div>
   </form>

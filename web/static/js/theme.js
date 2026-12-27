@@ -11,7 +11,10 @@
 
   function updateThemeUI(theme) {
     var isDark = theme === 'dark' || theme === 'dim';
-    var nextLabel = isDark ? 'Cambiar a acabado Aluminio (claro)' : 'Cambiar a acabado Grafito (oscuro)';
+    var isEN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+    var nextLabel = isEN
+      ? (isDark ? 'Switch to Aluminum (light) finish' : 'Switch to Graphite (dark) finish')
+      : (isDark ? 'Cambiar a acabado Aluminio (claro)' : 'Cambiar a acabado Grafito (oscuro)');
     var iconHtml = isDark ? SUN_ICON : MOON_ICON;
 
     var buttons = document.querySelectorAll('.theme-toggle-btn');

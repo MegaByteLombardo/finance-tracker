@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Edit Payment Method</h1>
-    <p class="page-subtitle">Update the name of this payment channel</p>
+    <h1>{{ t "pm.edit_title" }}</h1>
+    <p class="page-subtitle">{{ t "pm.edit_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/payment-methods" class="btn btn-secondary">&larr; Back to Payment Methods</a>
+    <a href="/payment-methods" class="btn btn-secondary">&larr; {{ t "pm.back_to" }}</a>
   </div>
 </div>
 
@@ -19,27 +19,27 @@
   <form action="/payment-methods/{{ .ID }}" method="POST">
     <div class="form-group">
       <label class="form-label" for="name">
-        Method Name <span class="required-indicator">*</span>
+        {{ t "pm.col_name" }} <span class="required-indicator">*</span>
       </label>
       <input type="text"
              class="form-control {{ if .HasError "name" }}is-invalid{{ end }}"
              id="name"
              name="name"
              value="{{ .Name }}"
-             placeholder="e.g. Zelle, Pago móvil"
+             placeholder="{{ t "pm.name_ph" }}"
              maxlength="60"
              required>
       {{ if .HasError "name" }}
       <div class="form-error">{{ .Error "name" }}</div>
       {{ end }}
       <div class="form-help" style="margin-top: var(--space-2); line-height: 1.4;">
-        <strong>Important:</strong> Renaming changes history. Fixing a typo or standardizing a name (e.g. "Point of sale" &rarr; "Punto de venta") updates all past transactions that used it. Do not rename this method to repurpose it (e.g. "Zelle" &rarr; "PayPal"); instead, create a new payment method.
+        <strong>{{ t "pm.rename_strong" }}</strong> {{ t "pm.rename_help" }}
       </div>
     </div>
 
     <div class="form-actions">
-      <a href="/payment-methods" class="btn btn-secondary">Cancel</a>
-      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="/payment-methods" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "common.save_changes" }}</button>
     </div>
   </form>
 </div>

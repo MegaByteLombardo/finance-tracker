@@ -1,22 +1,22 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Sincronizar ahorro</h1>
-    <p class="page-subtitle">Vista previa: nada cambia hasta que confirmes</p>
+    <h1>{{ t "savings.sync_title" }}</h1>
+    <p class="page-subtitle">{{ t "savings.sync_sub" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/savings" class="btn btn-secondary">Volver a Ahorro</a>
+    <a href="/savings" class="btn btn-secondary">{{ t "savings.back_to" }}</a>
   </div>
 </div>
 
 {{ $view := . }}
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Ingresos afectados{{ template "help" ($view.Help "sync") }}</h2>
-    <span class="dash-section-meta">{{ len .Plan.Items }} en total</span>
+    <h2 class="card-title">{{ t "savings.sync_affected" }}{{ template "help" (savingsHelp "sync") }}</h2>
+    <span class="dash-section-meta">{{ tf "savings.total_count" (len .Plan.Items) }}</span>
   </div>
   {{ if not .Plan.Items }}
-  <div class="card-body"><p class="text-muted">Todo está al día: cada ingreso elegible tiene su sugerencia, calculada con sus datos actuales.</p></div>
+  <div class="card-body"><p class="text-muted">{{ t "savings.sync_up_to_date" }}</p></div>
   {{ else }}
   <form action="/savings/sync" method="POST">
     <input type="hidden" name="return" value="{{ .Return }}">
@@ -24,17 +24,17 @@
       <thead>
         <tr>
           <th></th>
-          <th>Fecha</th>
-          <th>Ingreso</th>
-          <th class="text-right">Importe</th>
-          <th class="text-right">Tasa</th>
-          <th>Cambio</th>
+          <th>{{ t "common.date" }}</th>
+          <th>{{ t "common.income" }}</th>
+          <th class="text-right">{{ t "common.amount" }}</th>
+          <th class="text-right">{{ t "savings.col_rate" }}</th>
+          <th>{{ t "savings.sync_col_change" }}</th>
         </tr>
       </thead>
       <tbody>
         {{ range .Plan.Items }}
         <tr>
-          <td><input type="checkbox" name="transaction_id" value="{{ .TransactionID }}" checked aria-label="Incluir este ingreso"></td>
+          <td><input type="checkbox" name="transaction_id" value="{{ .TransactionID }}" checked aria-label="{{ t "savings.sync_include_aria" }}"></td>
           <td class="savings-figure">{{ formatDate .Date }}</td>
           <td>
             <a href="/savings/incomes/{{ .TransactionID }}">{{ if .Description }}{{ derefString .Description }}{{ else }}{{ .CategoryName }}{{ end }}</a>
@@ -42,14 +42,14 @@
           </td>
           <td class="text-right savings-figure">{{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}</td>
           <td class="text-right">{{ if .RateFormatted }}{{ .RateFormatted }}%{{ else }}—{{ end }}</td>
-          <td><strong>{{ .ActionLabel }}</strong><div class="text-muted savings-sub">{{ .Reason }}</div></td>
+          <td><strong>{{ savingsSyncActionLabel .Action .ActionLabel }}</strong><div class="text-muted savings-sub">{{ .Reason }}</div></td>
         </tr>
         {{ end }}
       </tbody>
     </table>
     <div class="card-body">
-      <p class="text-muted">Se aplica solo a los ingresos marcados. Una sugerencia reemplazada o anulada queda en el historial del ingreso; aplicar dos veces no duplica nada.</p>
-      <button type="submit" class="btn btn-primary">Aplicar a los marcados</button>
+      <p class="text-muted">{{ t "savings.sync_note" }}</p>
+      <button type="submit" class="btn btn-primary">{{ t "savings.sync_apply" }}</button>
     </div>
   </form>
   {{ end }}

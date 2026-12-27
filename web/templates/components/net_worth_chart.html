@@ -9,9 +9,10 @@
     {{ range .YTicks }}<span style="top: {{ .TopPercent }}">{{ .Label }}</span>{{ end }}
   </div>
   <div class="nw-chart-plot" tabindex="0"
-       aria-label="Gráfico interactivo: use las flechas izquierda y derecha para recorrer los días.">
+       data-gap-message="{{ t "chart.gap_message" }}"
+       aria-label="{{ t "chart.aria_interactive" }}">
   <svg class="nw-chart-svg" viewBox="0 0 {{ .Width }} {{ .Height }}" preserveAspectRatio="none" role="img"
-       aria-label="Evolución del patrimonio neto del {{ .StartLabel }} al {{ .EndLabel }}. Máximo {{ .MaxLabel }}, mínimo {{ .MinLabel }}.">
+       aria-label="{{ tf "chart.aria_summary" .StartLabel .EndLabel .MaxLabel .MinLabel }}">
     {{ range .YTicks }}
     <line class="nw-chart-grid{{ if .Zero }} is-zero{{ end }}" x1="0" x2="{{ $.Width }}" y1="{{ .Y }}" y2="{{ .Y }}" vector-effect="non-scaling-stroke"></line>
     {{ end }}
@@ -48,7 +49,7 @@
   </figcaption>
   {{ else }}
   <div class="nw-chart-empty">
-    No hay ningún día del período que se pueda valorar: faltan tasas de cambio para todas las fechas.
+    {{ t "chart.empty" }}
   </div>
   {{ end }}
 </figure>

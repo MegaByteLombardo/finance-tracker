@@ -65,7 +65,9 @@
 
     if (!sourceCurrency || !destinationCurrency ||
         !isFinite(delivered) || !isFinite(received) || delivered <= 0 || received <= 0) {
-      impliedRate.textContent = 'Enter both amounts to see the rate';
+      const isEN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+      impliedRate.textContent = (impliedRate.dataset && impliedRate.dataset.emptyRate)
+        || (isEN ? 'Enter both amounts to see the rate' : 'Introduce ambos montos para ver la tasa');
       return;
     }
 

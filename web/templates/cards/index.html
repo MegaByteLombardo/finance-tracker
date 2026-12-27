@@ -1,32 +1,32 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Tarjetas de crédito</h1>
-    <p class="page-subtitle">Lo que debes en cada tarjeta, derivado de sus movimientos. Una tarjeta es un pasivo: su saldo es deuda.</p>
+    <h1>{{ t "cards.title" }}</h1>
+    <p class="page-subtitle">{{ t "cards.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/cards/new" class="btn btn-primary">+ Nueva tarjeta</a>
+    <a href="/cards/new" class="btn btn-primary">{{ t "cards.new_btn" }}</a>
   </div>
 </div>
 
 {{ if not .Cards }}
 <div class="empty-state">
   <div class="empty-state-icon">💳</div>
-  <h3 class="empty-state-title">Sin tarjetas todavía</h3>
-  <p class="empty-state-text">Registra una tarjeta con su día de corte. Si ya debías algo, indícalo como deuda previa.</p>
-  <a href="/cards/new" class="btn btn-primary">Registrar tarjeta</a>
+  <h3 class="empty-state-title">{{ t "cards.empty_title" }}</h3>
+  <p class="empty-state-text">{{ t "cards.empty_text" }}</p>
+  <a href="/cards/new" class="btn btn-primary">{{ t "cards.register_btn" }}</a>
 </div>
 {{ else }}
 <div class="table-container">
   <table class="data-table">
     <thead>
       <tr>
-        <th>Tarjeta</th>
-        <th>Corte</th>
-        <th class="cell-right">Deuda</th>
-        <th class="cell-right">Disponible</th>
-        <th>Estado</th>
-        <th class="cell-right">Acciones</th>
+        <th>{{ t "cards.col_card" }}</th>
+        <th>{{ t "cards.col_closing" }}</th>
+        <th class="cell-right">{{ t "cards.col_debt" }}</th>
+        <th class="cell-right">{{ t "cards.col_available" }}</th>
+        <th>{{ t "common.status" }}</th>
+        <th class="cell-right">{{ t "common.actions" }}</th>
       </tr>
     </thead>
     <tbody>
@@ -36,18 +36,18 @@
           <a href="/cards/{{ .AccountID }}" class="row-link-target" style="font-weight: 600;">{{ .Name }}</a>
           <div class="text-muted" style="font-size: 0.8rem;">{{ if .ProductName }}{{ derefString .ProductName }} · {{ end }}{{ if .Institution }}{{ derefString .Institution }} · {{ end }}{{ .CurrencyCode }}</div>
         </td>
-        <td>Día {{ .StatementDay }}</td>
+        <td>{{ t "common.day_prefix" }} {{ .StatementDay }}</td>
         <td class="cell-right cell-mono" style="white-space: nowrap;">
-          {{ if .CreditBalanceMinor }}<span class="amount-income" title="La tarjeta te debe este monto.">Saldo a favor {{ formatAmount .CreditBalanceFormatted }}</span>
+          {{ if .CreditBalanceMinor }}<span class="amount-income" title="{{ t "cards.credit_balance_tip" }}">{{ t "cards.credit_balance" }} {{ formatAmount .CreditBalanceFormatted }}</span>
           {{ else }}<span class="{{ if .DebtMinor }}amount-expense{{ end }}">{{ formatAmount .DebtFormatted }}</span>{{ end }} {{ .CurrencyCode }}
         </td>
         <td class="cell-right cell-mono" style="white-space: nowrap;">
           {{ if .HasLimit }}<span class="{{ if .OverLimit }}amount-expense{{ end }}">{{ formatAmount .AvailableFormatted }} {{ .CurrencyCode }}</span>
-          {{ else }}<span class="text-muted" title="El límite no se conoce.">&mdash;</span>{{ end }}
+          {{ else }}<span class="text-muted" title="{{ t "cards.limit_unknown_tip" }}">&mdash;</span>{{ end }}
         </td>
-        <td>{{ if .IsActive }}<span class="badge badge-active">Activa</span>{{ else }}<span class="badge badge-inactive">Archivada</span>{{ end }}</td>
+        <td>{{ if .IsActive }}<span class="badge badge-active">{{ t "common.active" }}</span>{{ else }}<span class="badge badge-inactive">{{ t "common.archived" }}</span>{{ end }}</td>
         <td class="cell-right">
-          <a href="/cards/{{ .AccountID }}" class="btn btn-sm btn-secondary">Ver</a>
+          <a href="/cards/{{ .AccountID }}" class="btn btn-sm btn-secondary">{{ t "common.view" }}</a>
         </td>
       </tr>
       {{ end }}

@@ -133,15 +133,21 @@ type ChartXTick struct {
 	Align       string // "start", "center" or "end"
 }
 
-// BuildNetWorthChart lays out a series. currencyCode is only appended to the
-// labels; minorUnit is the base currency's, to label the vertical axis.
+// BuildNetWorthChart lays out a series in the default language (Spanish).
 func BuildNetWorthChart(points []NetWorthPoint, currencyCode string, minorUnit int) ChartView {
+	return BuildNetWorthChartLang(points, currencyCode, minorUnit, DefaultLang)
+}
+
+// BuildNetWorthChartLang lays out a series with localized axis and tooltip dates.
+// currencyCode is only appended to the labels; minorUnit is the base currency's,
+// to label the vertical axis.
+func BuildNetWorthChartLang(points []NetWorthPoint, currencyCode string, minorUnit int, lang Lang) ChartView {
 	view := ChartView{Width: chartWidth, Height: chartHeight}
 	if len(points) == 0 {
 		return view
 	}
-	view.StartLabel = shortSpanishDate(points[0].Date)
-	view.EndLabel = shortSpanishDate(points[len(points)-1].Date)
+	view.StartLabel = shortDate(lang, points[0].Date)
+	view.EndLabel = shortDate(lang, points[len(points)-1].Date)
 
 	var (
 		minPoint, maxPoint NetWorthPoint
@@ -167,7 +173,7 @@ func BuildNetWorthChart(points []NetWorthPoint, currencyCode string, minorUnit i
 		}
 		return i * chartWidth / (len(points) - 1)
 	}
-	view.XTicks, view.DayTicks = xAxis(points, x)
+	view.XTicks, view.DayTicks = xAxisLang(points, x, lang)
 
 	if !found {
 		return view
@@ -206,7 +212,7 @@ func BuildNetWorthChart(points []NetWorthPoint, currencyCode string, minorUnit i
 
 	view.Days = make([]ChartDay, 0, len(points))
 	for i, p := range points {
-		day := ChartDay{X: x(i), Date: shortSpanishDate(p.Date)}
+		day := ChartDay{X: x(i), Date: shortDate(lang, p.Date)}
 		if !p.Complete {
 			view.Days = append(view.Days, day)
 			flush()
@@ -364,6 +370,10 @@ func segmentFor(run []int, points []NetWorthPoint, x func(int) int, y func(int64
 //	up to 400 days  every 1st        "oct", with the year in January
 //	longer          every quarter    "oct 26"
 func xAxis(points []NetWorthPoint, x func(int) int) ([]ChartXTick, string) {
+	return xAxisLang(points, x, DefaultLang)
+}
+
+func xAxisLang(points []NetWorthPoint, x func(int) int, lang Lang) ([]ChartXTick, string) {
 	n := len(points)
 	var ticks []ChartXTick
 	for i, p := range points {
@@ -371,25 +381,25 @@ func xAxis(points []NetWorthPoint, x func(int) int) ([]ChartXTick, string) {
 		var label, sub string
 		switch {
 		case n <= 8:
-			label, sub = spanishWeekdays[d.Weekday()], strconv.Itoa(d.Day())
+			label, sub = weekdayShort(lang, d.Weekday()), strconv.Itoa(d.Day())
 		case n <= 35:
 			if d.Weekday() == time.Monday {
-				label = strconv.Itoa(d.Day()) + " " + spanishShortMonths[d.Month()-1]
+				label = strconv.Itoa(d.Day()) + " " + monthShort(lang, d.Month())
 			}
 		case n <= 100:
 			if d.Day() == 1 || d.Day() == 15 {
-				label = strconv.Itoa(d.Day()) + " " + spanishShortMonths[d.Month()-1]
+				label = strconv.Itoa(d.Day()) + " " + monthShort(lang, d.Month())
 			}
 		case n <= 400:
 			if d.Day() == 1 {
-				label = spanishShortMonths[d.Month()-1]
+				label = monthShort(lang, d.Month())
 				if d.Month() == time.January {
 					label += " " + strconv.Itoa(d.Year()%100)
 				}
 			}
 		default:
 			if d.Day() == 1 && (d.Month()-1)%3 == 0 {
-				label = spanishShortMonths[d.Month()-1] + " " + strconv.Itoa(d.Year()%100)
+				label = monthShort(lang, d.Month()) + " " + strconv.Itoa(d.Year()%100)
 			}
 		}
 		if label == "" {

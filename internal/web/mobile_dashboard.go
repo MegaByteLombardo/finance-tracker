@@ -172,8 +172,9 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 			return
 		}
 
+		lang := LangFromRequest(r)
 		now := time.Now().In(economicLocation)
-		dateFormatted := formatDateSpanish(now)
+		dateFormatted := formatDateLong(lang, now)
 
 		// The per-currency balances, exactly as the ledger derived them. They are
 		// never converted here: each one is money held in that currency, and the
@@ -198,7 +199,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 
 		var mRecentTxs []MobileTransactionItem
 		for _, tx := range recentTxs {
-			mRecentTxs = append(mRecentTxs, mapMobileTransactionItem(tx))
+			mRecentTxs = append(mRecentTxs, mapMobileTransactionItemLang(tx, lang))
 		}
 
 		// The consolidated net worth, its history and the period's cash flow,
@@ -208,19 +209,27 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 		// worth showing, so the figures degrade to a message instead.
 		preset := ParseDashboardPreset(r.URL.Query().Get("period"))
 		chart, keepChart := parseChartPreset(r.URL.Query().Get("chart"), preset)
-		netWorth := NetWorthView{CurrencyCode: primaryCurrency, CurrencyLabel: primaryCurrency + " · moneda base"}
+		baseLabel := " · moneda base"
+		nwErr := "No se pudo calcular el patrimonio consolidado."
+		greeting := "Hola, Andres"
+		if lang == LangEN {
+			baseLabel = " · base currency"
+			nwErr = "Could not calculate consolidated net worth."
+			greeting = "Hello, Andres"
+		}
+		netWorth := NetWorthView{CurrencyCode: primaryCurrency, CurrencyLabel: primaryCurrency + baseLabel}
 		var history NetWorthHistoryView
 		var cashFlow MobileCashFlowView
 
 		if dash, aerr := svcs.Analytics.Dashboard(ctx, preset); aerr != nil {
 			logger.Error("computing the mobile dashboard", slog.Any("error", aerr))
 			netWorth.AmountFormatted = "-"
-			netWorth.IncompleteMessage = "No se pudo calcular el patrimonio consolidado."
+			netWorth.IncompleteMessage = nwErr
 		} else {
-			netWorth = toNetWorthView(dash.NetWorth)
+			netWorth = toNetWorthViewLang(dash.NetWorth, lang)
 			netWorth.Change = dash.Change
 			netWorth.HasChange = true
-			netWorth.PeriodDescription = dash.Preset.Description()
+			netWorth.PeriodDescription = presetDescLang(lang, dash.Preset)
 
 			base := dash.NetWorth.BaseCurrencyCode
 			history = loadHistory(r, logger, svcs, "/mobile", dash, preset, chart)
@@ -228,7 +237,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 			cashFlow = MobileCashFlowView{
 				Available:         true,
 				CurrencyCode:      base,
-				PeriodDescription: dash.Preset.Description(),
+				PeriodDescription: presetDescLang(lang, dash.Preset),
 				CashFlow:          dash.CashFlow,
 				Spending:          dash.Spending,
 				HasPrevious:       dash.HasPrevious,
@@ -240,7 +249,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 		data := MobileDashboardView{
 			Header: MobileHeaderView{
 				UserName:      "Andres",
-				Greeting:      "Hola, Andres",
+				Greeting:      greeting,
 				FormattedDate: dateFormatted,
 				UserInitials:  "A",
 			},

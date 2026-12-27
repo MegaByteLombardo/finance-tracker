@@ -2,11 +2,11 @@
 {{ $c := .Card }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Corregir ajuste por indexación · {{ $c.Name }}</h1>
-    <p class="page-subtitle">Movimiento de re-expresión UVC/devaluación (excluido del flujo de caja M6).</p>
+    <h1>{{ tf "cards.idx_edit_title" $c.Name }}</h1>
+    <p class="page-subtitle">{{ t "cards.idx_edit_sub" }}</p>
   </div>
   <div class="page-actions">
-    <a href="{{ .ReturnTo }}" class="btn btn-secondary">&larr; Volver</a>
+    <a href="{{ .ReturnTo }}" class="btn btn-secondary">&larr; {{ t "common.back" }}</a>
   </div>
 </div>
 
@@ -20,14 +20,14 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label" for="amount">Efecto en la tarjeta ({{ $c.CurrencyCode }}) <span class="required-indicator">*</span></label>
+        <label class="form-label" for="amount">{{ t "cards.col_effect" }} ({{ $c.CurrencyCode }}) <span class="required-indicator">*</span></label>
         <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "amount" }}is-invalid{{ end }}"
                id="amount" name="amount" value="{{ .Amount }}" required autocomplete="off">
         {{ if .HasError "amount" }}<div class="form-error">{{ .Error "amount" }}</div>{{ end }}
-        <div class="form-help">Convención del ledger: negativo (p. ej. -100.00) sube la deuda; positivo la reduce.</div>
+        <div class="form-help">{{ t "cards.idx_effect_help" }}</div>
       </div>
       <div class="form-group">
-        <label class="form-label" for="effective_date">Fecha efectiva <span class="required-indicator">*</span></label>
+        <label class="form-label" for="effective_date">{{ t "common.effective_date" }} <span class="required-indicator">*</span></label>
         <input type="date" class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
                id="effective_date" name="effective_date" value="{{ .EffectiveDate }}" required>
         {{ if .HasError "effective_date" }}<div class="form-error">{{ .Error "effective_date" }}</div>{{ end }}
@@ -35,13 +35,13 @@
     </div>
 
     <div class="form-group">
-      <label class="form-label" for="description">Descripción</label>
+      <label class="form-label" for="description">{{ t "common.description" }}</label>
       <input type="text" class="form-control" id="description" name="description" value="{{ .Description }}" maxlength="255">
     </div>
 
     <div class="form-actions">
-      <a href="{{ .ReturnTo }}" class="btn btn-secondary">Cancelar</a>
-      <button type="submit" class="btn btn-primary">Guardar corrección</button>
+      <a href="{{ .ReturnTo }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "common.save_correction" }}</button>
     </div>
   </form>
 </div>

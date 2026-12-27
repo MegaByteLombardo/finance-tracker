@@ -5,12 +5,12 @@
 
     <main class="mobile-scrollable-content" id="main-mobile-content">
       <div style="margin-bottom: 4px;">
-        <a href="/mobile/ahorro" class="section-link" aria-label="Volver a Ahorro">
+        <a href="/mobile/ahorro" class="section-link" aria-label="{{ t "savings.back_to" }}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Ahorro</span>
+          <span>{{ t "savings.title" }}</span>
         </a>
       </div>
 
@@ -18,9 +18,9 @@
       {{ with .Alert }}<p class="net-worth-incomplete" role="status">{{ .Message }}</p>{{ end }}
 
       <header class="mobile-section">
-        <span class="section-eyebrow">Fondo de ahorro</span>
-        <h1 class="section-title">Dólares marcados como ahorro</h1>
-        <p class="section-note">El dinero sigue en su cuenta y tu patrimonio no cambia.</p>
+        <span class="section-eyebrow">{{ t "savings.fund_title" }}</span>
+        <h1 class="section-title">{{ t "mobile.fund_heading" }}</h1>
+        <p class="section-note">{{ t "mobile.fund_note" }}</p>
       </header>
 
       {{ if not .Available }}
@@ -30,33 +30,33 @@
       <section class="mobile-section">
         <div class="cashflow-grid">
           <div class="cashflow-cell lcd">
-            <span class="cashflow-label">Reservado{{ template "help" ($view.Help "fund") }}</span>
+            <span class="cashflow-label">{{ t "savings.reserved" }}{{ template "help" (savingsHelp "fund") }}</span>
             <span class="cashflow-value" data-fit>{{ formatAmount $f.ReservedFormatted }} USD</span>
           </div>
           <div class="cashflow-cell lcd">
-            <span class="cashflow-label">USD libres{{ template "help" ($view.Help "free") }}</span>
+            <span class="cashflow-label">{{ t "dashboard.free_usd" }}{{ template "help" (savingsHelp "free") }}</span>
             <span class="cashflow-value" data-fit>{{ formatAmount $f.FreeFormatted }} USD</span>
           </div>
           <div class="cashflow-cell lcd">
-            <span class="cashflow-label">Sin asignar</span>
+            <span class="cashflow-label">{{ t "savings.unassigned" }}</span>
             <span class="cashflow-value" data-fit>{{ formatAmount $f.UnallocatedFormatted }} USD</span>
           </div>
           <div class="cashflow-cell lcd">
-            <span class="cashflow-label">Sobreasignado{{ template "help" ($view.Help "overallocated") }}</span>
+            <span class="cashflow-label">{{ t "savings.overallocated_lbl" }}{{ template "help" (savingsHelp "overallocated") }}</span>
             <span class="cashflow-value{{ if $f.Overallocated }} is-expense{{ end }}" data-fit>{{ formatAmount $f.OverallocatedFormatted }} USD</span>
           </div>
         </div>
-        {{ if $f.Overallocated }}<p class="net-worth-incomplete" role="status">Hay reservas que el saldo ya no respalda. No se ajustan solas.</p>{{ end }}
+        {{ if $f.Overallocated }}<p class="net-worth-incomplete" role="status">{{ t "mobile.fund_overalloc_short" }}</p>{{ end }}
       </section>
 
       <section class="mobile-section" aria-labelledby="fund-accounts-heading">
-        <h2 id="fund-accounts-heading" class="section-title">Por cuenta</h2>
+        <h2 id="fund-accounts-heading" class="section-title">{{ t "common.by_account" }}</h2>
         <ul class="mobile-list">
           {{ range $f.Accounts }}
           <li class="mobile-list-item">
             <div class="mobile-list-main">
               <span class="mobile-list-title">{{ .AccountName }}</span>
-              <span class="mobile-list-subtitle">Saldo {{ formatAmount .BalanceFormatted }} · libre {{ formatAmount .FreeFormatted }}{{ if .Overallocated }} · sobreasignado {{ formatAmount .OverallocatedFormatted }}{{ end }}</span>
+              <span class="mobile-list-subtitle">{{ t "common.balance" }} {{ formatAmount .BalanceFormatted }} · {{ lower (t "savings.col_free") }} {{ formatAmount .FreeFormatted }}{{ if .Overallocated }} · {{ lower (t "savings.overallocated_lbl") }} {{ formatAmount .OverallocatedFormatted }}{{ end }}</span>
             </div>
             <span class="mobile-list-amount">{{ formatAmount .ReservedFormatted }}</span>
           </li>
@@ -66,44 +66,44 @@
 
       {{ if $f.CanReserve }}
       <section class="mobile-section">
-        <h2 class="section-title">Reservar sin sugerencia</h2>
+        <h2 class="section-title">{{ t "savings.reserve_manual" }}</h2>
         <form action="/savings/reserve" method="POST" class="op-fields-container">
           <input type="hidden" name="request_key" value="{{ $view.ReserveKey }}">
           <input type="hidden" name="return" value="{{ $view.Return }}">
           <div class="op-field-group">
-            <label for="m_reserve_account" class="op-field-label">Cuenta</label>
+            <label for="m_reserve_account" class="op-field-label">{{ t "common.account" }}</label>
             <div class="op-select-wrap">
               <select id="m_reserve_account" name="account_id" class="op-native-select">
-                {{ range $f.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} libres</option>{{ end }}{{ end }}
+                {{ range $f.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} {{ t "savings.free_suffix" }}</option>{{ end }}{{ end }}
               </select>
             </div>
           </div>
           <div class="op-field-group">
-            <label for="m_reserve_goal" class="op-field-label">Para</label>
+            <label for="m_reserve_goal" class="op-field-label">{{ t "savings.for_label" }}</label>
             <div class="op-select-wrap">
               <select id="m_reserve_goal" name="goal_id" class="op-native-select">
-                <option value="">Sin asignar</option>
+                <option value="">{{ t "savings.unassigned" }}</option>
                 {{ range $view.Goals }}{{ if .AcceptsMoney }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}{{ end }}
               </select>
             </div>
           </div>
           <div class="op-field-group">
-            <label for="m_reserve_amount" class="op-field-label">Importe (USD)</label>
+            <label for="m_reserve_amount" class="op-field-label">{{ t "savings.amount_usd" }}</label>
             <input type="text" id="m_reserve_amount" name="amount" class="op-native-input" inputmode="decimal" required>
           </div>
-          <button type="submit" class="mobile-btn mobile-btn-primary">Reservar</button>
+          <button type="submit" class="mobile-btn mobile-btn-primary">{{ t "savings.reserve_btn" }}</button>
         </form>
       </section>
       {{ end }}
 
       {{ if $f.CanRelease }}
       <section class="mobile-section">
-        <h2 class="section-title">Liberar una reserva</h2>
+        <h2 class="section-title">{{ t "savings.release_title" }}</h2>
         <form action="/savings/release" method="POST" class="op-fields-container">
           <input type="hidden" name="request_key" value="{{ $view.ReleaseKey }}">
           <input type="hidden" name="return" value="{{ $view.Return }}">
           <div class="op-field-group">
-            <label for="m_release_account" class="op-field-label">Cuenta</label>
+            <label for="m_release_account" class="op-field-label">{{ t "common.account" }}</label>
             <div class="op-select-wrap">
               <select id="m_release_account" name="account_id" class="op-native-select">
                 {{ range $f.Accounts }}{{ if .HasReservation }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .ReservedFormatted }}</option>{{ end }}{{ end }}
@@ -111,35 +111,35 @@
             </div>
           </div>
           <div class="op-field-group">
-            <label for="m_release_goal" class="op-field-label">De</label>
+            <label for="m_release_goal" class="op-field-label">{{ t "savings.from_label" }}</label>
             <div class="op-select-wrap">
               <select id="m_release_goal" name="goal_id" class="op-native-select">
-                <option value="">Sin asignar</option>
+                <option value="">{{ t "savings.unassigned" }}</option>
                 {{ range $view.Goals }}{{ if .HasMoney }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}{{ end }}
               </select>
             </div>
           </div>
           <div class="op-field-group">
-            <label for="m_release_amount" class="op-field-label">Importe (USD)</label>
+            <label for="m_release_amount" class="op-field-label">{{ t "savings.amount_usd" }}</label>
             <input type="text" id="m_release_amount" name="amount" class="op-native-input" inputmode="decimal" required>
           </div>
           <div class="op-field-group">
-            <label for="m_release_reason" class="op-field-label">Motivo</label>
+            <label for="m_release_reason" class="op-field-label">{{ t "common.reason" }}</label>
             <input type="text" id="m_release_reason" name="reason" class="op-native-input" maxlength="255" required>
           </div>
-          <button type="submit" class="mobile-btn mobile-btn-secondary">Liberar</button>
+          <button type="submit" class="mobile-btn mobile-btn-secondary">{{ t "savings.release_btn" }}</button>
         </form>
       </section>
       {{ end }}
 
       <section class="mobile-section" aria-labelledby="fund-history-heading">
-        <h2 id="fund-history-heading" class="section-title">Historial</h2>
-        {{ if not .Operations }}<p class="section-note">Aún no hay operaciones.</p>{{ else }}
+        <h2 id="fund-history-heading" class="section-title">{{ t "savings.history_title" }}</h2>
+        {{ if not .Operations }}<p class="section-note">{{ t "savings.no_operations" }}</p>{{ else }}
         <ul class="mobile-list">
           {{ range .Operations }}
           <li class="mobile-list-item">
             <div class="mobile-list-main">
-              <span class="mobile-list-title">{{ .KindLabel }}{{ if .IsException }} · excepción{{ end }}</span>
+              <span class="mobile-list-title">{{ .KindLabel }}{{ if .IsException }} · {{ t "savings.exception_badge" }}{{ end }}</span>
               <span class="mobile-list-subtitle">{{ formatDate .EffectiveDate }} · {{ range $i, $e := .Entries }}{{ if $i }}, {{ end }}{{ $e.AccountName }}{{ if $e.GoalName }} → {{ $e.GoalName }}{{ end }}{{ end }}{{ if .Reason }}<br>{{ derefString .Reason }}{{ end }}</span>
             </div>
             <span class="mobile-list-amount">{{ formatAmount .TotalFormatted }}</span>

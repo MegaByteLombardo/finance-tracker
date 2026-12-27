@@ -3,9 +3,9 @@
      the page never waits for it and never fails because of it. What it shows is
      the viewer's choice, applied by tape.js from localStorage and edited under
      Configuración. It pauses while the pointer is over it. */}}
-<div class="tape-bay" data-tape-bay role="region" aria-label="Ticker de indicadores">
-  <div class="tape-window" data-tape-window hx-get="/ticker" hx-trigger="load" hx-swap="innerHTML">
-    <p class="tape-idle">CARGANDO…</p>
+<div class="tape-bay" data-tape-bay role="region" aria-label="{{ t "ticker.region_aria" }}">
+  <div class="tape-window" data-tape-window data-all-hidden="{{ t "ticker.all_hidden" }}" hx-get="/ticker" hx-trigger="load" hx-swap="innerHTML">
+    <p class="tape-idle">{{ t "common.loading" }}</p>
   </div>
 </div>
 {{ end }}

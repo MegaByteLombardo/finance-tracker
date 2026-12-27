@@ -1,15 +1,15 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Tasas de cambio</h1>
+    <h1>{{ t "fx.title" }}</h1>
     <p class="page-subtitle">
-      Tasas de referencia para valorar el patrimonio en {{ if .BaseCurrencyCode }}{{ .BaseCurrencyCode }}{{ else }}la moneda base{{ end }}
+      {{ tf "fx.subtitle" (or .BaseCurrencyCode (t "fx.base_fallback")) }}
     </p>
   </div>
   {{ if .ProviderEnabled }}
   <div class="page-actions">
     <form action="/settings/exchange-rates/refresh" method="POST" style="display: inline;">
-      <button type="submit" class="btn btn-primary">Actualizar tasas BCV</button>
+      <button type="submit" class="btn btn-primary">{{ t "fx.refresh_bcv" }}</button>
     </form>
   </div>
   {{ end }}
@@ -17,19 +17,9 @@
 
 <div class="card" style="margin-bottom: var(--space-6);">
   <div class="card-body" style="padding: var(--space-4); font-size: 0.875rem; color: var(--text-muted); line-height: 1.5;">
-    <p style="margin: 0 0 var(--space-2) 0;">
-      Cada fila dice <code>1 base = tasa cotizada</code>. Por ejemplo
-      <code>USD/VES = 842.20670000</code> significa <em>1 USD = 842,2067 VES</em>.
-    </p>
-    <p style="margin: 0 0 var(--space-2) 0;">
-      La <strong>fecha valor</strong> es la fecha económica que publicó la fuente, no el día en que se
-      descargó. Una tasa rige hasta que se publique la siguiente, así que un domingo se valora con la
-      tasa del viernes sin necesidad de crear una fila para el fin de semana.
-    </p>
-    <p style="margin: 0;">
-      Una tasa <strong>manual</strong> tiene prioridad sobre la publicada <em>en su misma fecha valor</em>,
-      y sólo en ella. Archivar la manual restablece la oficial de ese día sin borrar nada.
-    </p>
+    <p style="margin: 0 0 var(--space-2) 0;">{{ t "fx.help_p1" }}</p>
+    <p style="margin: 0 0 var(--space-2) 0;">{{ t "fx.help_p2" }}</p>
+    <p style="margin: 0;">{{ t "fx.help_p3" }}</p>
   </div>
 </div>
 
@@ -39,13 +29,13 @@
 
 <div class="card" id="manual-rate" style="margin-bottom: var(--space-6);">
   <div class="card-header">
-    <h2 class="card-title" style="font-size: 1rem;">Registrar una tasa manual</h2>
+    <h2 class="card-title" style="font-size: 1rem;">{{ t "fx.add_manual_title" }}</h2>
   </div>
   <div class="card-body" style="padding: var(--space-4);">
     <form action="/settings/exchange-rates" method="POST">
       <div class="form-row">
         <div class="form-group">
-          <label for="base_currency_code" class="form-label">Moneda base del par</label>
+          <label for="base_currency_code" class="form-label">{{ t "fx.base_pair" }}</label>
           <select id="base_currency_code" name="base_currency_code" class="form-control">
             {{ range .Currencies }}
             <option value="{{ .Code }}" {{ if eq .Code $.Form.BaseCurrencyCode }}selected{{ end }}>{{ .Code }}</option>
@@ -57,7 +47,7 @@
         </div>
 
         <div class="form-group">
-          <label for="quote_currency_code" class="form-label">Moneda cotizada</label>
+          <label for="quote_currency_code" class="form-label">{{ t "fx.quote_currency" }}</label>
           <select id="quote_currency_code" name="quote_currency_code" class="form-control">
             {{ range .Currencies }}
             <option value="{{ .Code }}" {{ if eq .Code $.Form.QuoteCurrencyCode }}selected{{ end }}>{{ .Code }}</option>
@@ -71,17 +61,17 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label for="rate" class="form-label">Tasa</label>
+          <label for="rate" class="form-label">{{ t "fx.rate" }}</label>
           <input type="text" id="rate" name="rate" class="form-control" inputmode="decimal"
                  value="{{ .Form.Rate }}" placeholder="842.20670000" autocomplete="off">
-          <p class="form-help">Punto decimal, sin separadores de miles y sin coma.</p>
+          <p class="form-help">{{ t "fx.rate_help" }}</p>
           {{ if .Form.Errors.rate }}
           <p class="form-error">{{ .Form.Errors.rate }}</p>
           {{ end }}
         </div>
 
         <div class="form-group">
-          <label for="effective_date" class="form-label">Fecha valor</label>
+          <label for="effective_date" class="form-label">{{ t "fx.effective_date" }}</label>
           <input type="date" id="effective_date" name="effective_date" class="form-control"
                  value="{{ .Form.EffectiveDate }}">
           {{ if .Form.Errors.effective_date }}
@@ -90,26 +80,25 @@
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary">Guardar tasa</button>
+      <button type="submit" class="btn btn-primary">{{ t "fx.save_rate" }}</button>
     </form>
   </div>
 </div>
 
 <div class="page-actions" style="margin-bottom: var(--space-4);">
   {{ if .ShowArchived }}
-  <a href="/settings/exchange-rates" class="btn btn-secondary">Ocultar archivadas</a>
+  <a href="/settings/exchange-rates" class="btn btn-secondary">{{ t "fx.hide_archived" }}</a>
   {{ else }}
-  <a href="/settings/exchange-rates?archived=1" class="btn btn-secondary">Mostrar archivadas</a>
+  <a href="/settings/exchange-rates?archived=1" class="btn btn-secondary">{{ t "fx.show_archived" }}</a>
   {{ end }}
 </div>
 
 {{ if not .Rates }}
 <div class="empty-state">
   <div class="empty-state-icon">💱</div>
-  <h3 class="empty-state-title">Todavía no hay tasas</h3>
+  <h3 class="empty-state-title">{{ t "fx.empty_title" }}</h3>
   <p class="empty-state-text">
-    Registre una manualmente{{ if .ProviderEnabled }} o descargue las del BCV{{ end }}.
-    Sin tasas, el patrimonio consolidado se mostrará incompleto en lugar de suponer un valor.
+    {{ t "fx.empty_text_base" }}{{ if .ProviderEnabled }}{{ t "fx.empty_text_bcv" }}{{ end }}{{ t "fx.empty_text_end" }}
   </p>
 </div>
 {{ else }}
@@ -117,11 +106,11 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th>Par</th>
-        <th>Tasa</th>
-        <th>Fecha valor</th>
-        <th>Fuente</th>
-        <th>Estado</th>
+        <th>{{ t "fx.col_pair" }}</th>
+        <th>{{ t "fx.rate" }}</th>
+        <th>{{ t "fx.effective_date" }}</th>
+        <th>{{ t "fx.col_source" }}</th>
+        <th>{{ t "common.status" }}</th>
         <th></th>
       </tr>
     </thead>
@@ -133,32 +122,32 @@
         <td>
           {{ formatDate .EffectiveDate }}
           {{ if .IsUpcoming }}
-          <span class="badge badge-info" title="Publicada con fecha valor futura: todavía no se usa para valorar">
-            próxima
+          <span class="badge badge-info" title="{{ t "fx.upcoming_title" }}">
+            {{ t "fx.upcoming" }}
           </span>
           {{ end }}
         </td>
         <td>
           <span class="badge {{ if eq .Source "MANUAL" }}badge-warning{{ else }}badge-neutral{{ end }}">
-            {{ .SourceLabel }}
+            {{ rateSourceLabel .Source }}
           </span>
         </td>
-        <td>{{ if .IsActive }}activa{{ else }}archivada{{ end }}</td>
+        <td>{{ if .IsActive }}{{ lower (t "common.active") }}{{ else }}{{ lower (t "common.archived") }}{{ end }}</td>
         <td class="row-actions">
           {{ if .IsEditable }}
           <form action="/settings/exchange-rates/{{ .ID }}" method="POST" class="inline-form">
             <input type="text" name="rate" value="{{ .Rate }}" class="form-control form-control-sm"
-                   inputmode="decimal" aria-label="Nueva tasa para {{ .Pair }}">
-            <button type="submit" class="btn btn-sm btn-secondary">Guardar</button>
+                   inputmode="decimal" aria-label="{{ tf "fx.new_rate_aria" .Pair }}">
+            <button type="submit" class="btn btn-sm btn-secondary">{{ t "common.save" }}</button>
           </form>
           <form action="/settings/exchange-rates/{{ .ID }}/toggle" method="POST" class="inline-form">
             <button type="submit" class="btn btn-sm btn-secondary">
-              {{ if .IsActive }}Archivar{{ else }}Restaurar{{ end }}
+              {{ if .IsActive }}{{ t "common.archive" }}{{ else }}{{ t "common.restore" }}{{ end }}
             </button>
           </form>
           {{ else }}
-          <span class="text-muted" style="font-size: 0.8125rem;" title="Una tasa publicada por el BCV es el registro de lo que se publicó. Para discrepar, registre una tasa manual con la misma fecha valor.">
-            publicada · Para discrepar, registre una tasa manual
+          <span class="text-muted" style="font-size: 0.8125rem;" title="{{ t "fx.published_title" }}">
+            {{ t "fx.published_note" }}
           </span>
           {{ end }}
         </td>

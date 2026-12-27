@@ -60,7 +60,7 @@ func TestAnAccountCanBeArchivedAndRestoredFromTheDesktop(t *testing.T) {
 	}
 
 	page := body(t, get(t, router, "/accounts"))
-	if !strings.Contains(page, "Archived · con saldo") || !strings.Contains(page, `action="`+path+`/restore"`) {
+	if !strings.Contains(page, "Archivada · con saldo") || !strings.Contains(page, `action="`+path+`/restore"`) {
 		t.Error("the archived account is not marked, or cannot be restored, from the list")
 	}
 

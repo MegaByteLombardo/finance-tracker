@@ -1,6 +1,6 @@
 {{ define "ticker_tape" }}
 {{ if .Empty }}
-<p class="tape-idle">— SIN DATOS —</p>
+<p class="tape-idle">{{ t "common.no_data" }}</p>
 {{ else }}
 <div class="tape-track" data-tape-track>
   <ul class="tape-run" data-tape-run>
@@ -10,7 +10,7 @@
         <span class="tape-code">{{ .Code }}</span>
         <span class="tape-value" data-tone="{{ .ValueTone }}">{{ .Value }}</span>
         {{- if .Unit }} <span class="tape-unit">{{ .Unit }}</span>{{ end }}
-        {{- if eq .Arrow "up" }} <span class="tape-arrow" aria-label="sube">▲</span>{{ else if eq .Arrow "down" }} <span class="tape-arrow" aria-label="baja">▼</span>{{ end }}
+        {{- if eq .Arrow "up" }} <span class="tape-arrow" aria-label="{{ t "ticker.arrow_up" }}">▲</span>{{ else if eq .Arrow "down" }} <span class="tape-arrow" aria-label="{{ t "ticker.arrow_down" }}">▼</span>{{ end }}
         {{- if .Delta }} <span class="tape-delta">{{ .Delta }}</span>{{ end }}
         {{- if .Note }} <span class="tape-note">[{{ .Note }}]</span>{{ end }}
       </a>

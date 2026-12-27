@@ -213,9 +213,19 @@
     });
   }
 
+  const IS_EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+
   // Labels for the account-type filter. A row's key is its type, refined by
   // its subtype for banks; a key with no label here shows as it is stored.
-  const ACCOUNT_TYPE_LABELS = {
+  const ACCOUNT_TYPE_LABELS = IS_EN ? {
+    BANK: 'Bank',
+    BANK_CHECKING: 'Bank: Checking',
+    BANK_SAVINGS: 'Bank: Savings',
+    CASH: 'Cash',
+    WALLET: 'Digital wallet',
+    CREDIT_CARD: 'Credit card',
+    OTHER: 'Other',
+  } : {
     BANK: 'Banco',
     BANK_CHECKING: 'Banco: Corriente',
     BANK_SAVINGS: 'Banco: Ahorro',
@@ -270,7 +280,7 @@
       } else {
         text.textContent = baseLabel;
         badge.hidden = picked.length === 0;
-        badge.textContent = picked.length === boxes.length ? 'todas' : String(picked.length);
+        badge.textContent = picked.length === boxes.length ? (IS_EN ? 'all' : 'todas') : String(picked.length);
       }
     }
 
@@ -331,21 +341,21 @@
     // Each multi-select filter: the keys a row offers and how a key is shown.
     // The account filter matches a transfer's source or its destination.
     const specs = [
-      { id: 'filter-institution', param: 'institution', empty: 'Sin institución',
+      { id: 'filter-institution', param: 'institution', empty: IS_EN ? 'No institution' : 'Sin institución',
         keys: row => [attr(row, 'data-institution')] },
-      { id: 'filter-account-name', param: 'account', empty: 'Sin cuenta',
+      { id: 'filter-account-name', param: 'account', empty: IS_EN ? 'No account' : 'Sin cuenta',
         keys: row => {
           const dest = attr(row, 'data-dest-account-name');
           return dest ? [attr(row, 'data-account-name'), dest] : [attr(row, 'data-account-name')];
         } },
-      { id: 'filter-account-type', param: 'account_type', empty: 'Sin tipo',
+      { id: 'filter-account-type', param: 'account_type', empty: IS_EN ? 'No type' : 'Sin tipo',
         keys: row => [accountTypeKey(row)],
         label: v => ACCOUNT_TYPE_LABELS[v] || v,
         // ?account_type=BANK selects every kind of bank account.
         match: (v, want) => v === want || v.startsWith(`${want}_`) },
-      { id: 'filter-category', param: 'category', empty: 'Sin categoría',
+      { id: 'filter-category', param: 'category', empty: IS_EN ? 'No category' : 'Sin categoría',
         keys: row => [attr(row, 'data-category')] },
-      { id: 'filter-payment-method', param: 'payment_method', empty: 'Sin método',
+      { id: 'filter-payment-method', param: 'payment_method', empty: IS_EN ? 'No method' : 'Sin método',
         keys: row => [attr(row, 'data-payment-method')] },
     ];
 
@@ -391,8 +401,8 @@
 
       if (countSpan) {
         countSpan.textContent = hasActive
-          ? `${visibleCount} de ${rows.length} transacciones`
-          : `${rows.length} transacciones`;
+          ? (IS_EN ? `${visibleCount} of ${rows.length} transactions` : `${visibleCount} de ${rows.length} transacciones`)
+          : (IS_EN ? `${rows.length} transactions` : `${rows.length} transacciones`);
       }
 
       if (emptyRow) {

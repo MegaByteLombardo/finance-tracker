@@ -71,7 +71,7 @@ func TestGetNewTransferForm(t *testing.T) {
 	body, _ := io.ReadAll(res.Body)
 	bodyStr := string(body)
 
-	if !strings.Contains(bodyStr, "New Internal Transfer") {
+	if !strings.Contains(bodyStr, "Nueva transferencia interna") {
 		t.Errorf("expected form title in page")
 	}
 	if !strings.Contains(bodyStr, "Mercantil USD") {

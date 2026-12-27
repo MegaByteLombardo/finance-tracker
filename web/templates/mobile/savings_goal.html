@@ -7,95 +7,95 @@
 
     <main class="mobile-scrollable-content" id="main-mobile-content">
       <div style="margin-bottom: 4px;">
-        <a href="/mobile/ahorro/metas" class="section-link" aria-label="Volver a Metas">
+        <a href="/mobile/ahorro/metas" class="section-link" aria-label="{{ t "savings.back_to_goals" }}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Metas</span>
+          <span>{{ t "savings.goals_btn" }}</span>
         </a>
       </div>
 
       {{ with .Alert }}<p class="net-worth-incomplete" role="status">{{ .Message }}</p>{{ end }}
 
       <header class="mobile-section">
-        <span class="section-eyebrow">{{ $g.TypeLabel }} · {{ $g.StatusLabel }}</span>
+        <span class="section-eyebrow">{{ $g.TypeLabel }} · {{ savingsGoalStatusLabel $g.Status $g.StatusLabel }}</span>
         <h1 class="section-title">{{ $g.Name }}</h1>
-        <p class="section-note">{{ $g.FundingLabel }}{{ with $g.TargetDate }} · para el {{ spanishDate . }}{{ end }}{{ if $g.TargetChanged }} · presupuesto original {{ formatAmount $g.OriginalTargetFormatted }} USD{{ end }}</p>
+        <p class="section-note">{{ $g.FundingLabel }}{{ with $g.TargetDate }} · {{ tf "savings.due_by" (spanishDate .) }}{{ end }}{{ if $g.TargetChanged }} · {{ lower (t "savings.orig_budget") }} {{ formatAmount $g.OriginalTargetFormatted }} USD{{ end }}</p>
       </header>
 
       <section class="mobile-section">
         <div class="cashflow-grid">
-          <div class="cashflow-cell lcd"><span class="cashflow-label">Reservado</span><span class="cashflow-value" data-fit>{{ formatAmount $g.ReservedFormatted }}</span></div>
-          <div class="cashflow-cell lcd"><span class="cashflow-label">Objetivo</span><span class="cashflow-value" data-fit>{{ formatAmount $g.TargetFormatted }}</span></div>
-          <div class="cashflow-cell lcd"><span class="cashflow-label">Falta</span><span class="cashflow-value" data-fit>{{ formatAmount $g.RemainingFormatted }}</span></div>
-          <div class="cashflow-cell lcd"><span class="cashflow-label">Progreso</span><span class="cashflow-value" data-fit>{{ $g.ProgressFormatted }}%</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "savings.reserved" }}</span><span class="cashflow-value" data-fit>{{ formatAmount $g.ReservedFormatted }}</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "savings.target_lbl" }}</span><span class="cashflow-value" data-fit>{{ formatAmount $g.TargetFormatted }}</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "savings.remaining_cap" }}</span><span class="cashflow-value" data-fit>{{ formatAmount $g.RemainingFormatted }}</span></div>
+          <div class="cashflow-cell lcd"><span class="cashflow-label">{{ t "mobile.goal_progress" }}</span><span class="cashflow-value" data-fit>{{ $g.ProgressFormatted }}%</span></div>
         </div>
         <span class="savings-bar"><span class="savings-bar-fill" style="width: {{ $g.ProgressWidth }}%"></span></span>
-        {{ if $g.SuggestedContributionFormatted }}<p class="section-note">Aporte sugerido: {{ formatAmount $g.SuggestedContributionFormatted }} USD/mes</p>{{ end }}
-        {{ if $g.Closed }}<p class="section-note">{{ $g.StatusLabel }}{{ with $g.ClosingNote }}: «{{ . }}»{{ end }}. Su historial se conserva.</p>{{ end }}
+        {{ if $g.SuggestedContributionFormatted }}<p class="section-note">{{ t "savings.suggested_contrib" }} {{ formatAmount $g.SuggestedContributionFormatted }} {{ t "savings.per_month" }}</p>{{ end }}
+        {{ if $g.Closed }}<p class="section-note">{{ savingsGoalStatusLabel $g.Status $g.StatusLabel }}{{ with $g.ClosingNote }}: «{{ . }}»{{ end }}. {{ t "savings.history_kept" }}</p>{{ end }}
       </section>
 
       {{ if and $g.AcceptsMoney $view.Fund.CanReserve }}
       <section class="mobile-section">
-        <h2 class="section-title">Aportar</h2>
+        <h2 class="section-title">{{ t "savings.contribute_btn" }}</h2>
         <form action="/savings/reserve" method="POST" class="op-fields-container">
           <input type="hidden" name="request_key" value="{{ $view.ContributeKey }}">
           <input type="hidden" name="goal_id" value="{{ $g.ID }}">
           <input type="hidden" name="return" value="{{ $view.Return }}">
           <div class="op-field-group">
             <div class="op-select-wrap">
-              <select name="account_id" class="op-native-select" aria-label="Cuenta">
-                {{ range $view.Fund.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} libres</option>{{ end }}{{ end }}
+              <select name="account_id" class="op-native-select" aria-label="{{ t "common.account" }}">
+                {{ range $view.Fund.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} {{ t "savings.free_suffix" }}</option>{{ end }}{{ end }}
               </select>
             </div>
           </div>
           <div class="op-field-group">
-            <input type="text" name="amount" class="op-native-input" inputmode="decimal" required placeholder="Importe (USD)" aria-label="Importe">
+            <input type="text" name="amount" class="op-native-input" inputmode="decimal" required placeholder="{{ t "savings.amount_usd" }}" aria-label="{{ t "common.amount" }}">
           </div>
-          <button type="submit" class="mobile-btn mobile-btn-primary">Aportar</button>
+          <button type="submit" class="mobile-btn mobile-btn-primary">{{ t "savings.contribute_btn" }}</button>
         </form>
       </section>
       {{ end }}
 
       {{ if and $g.HasMoney (not $g.Closed) }}
       <section class="mobile-section">
-        <h2 class="section-title">Retirar</h2>
+        <h2 class="section-title">{{ t "savings.withdraw_btn" }}</h2>
         <form action="/savings/release" method="POST" class="op-fields-container">
           <input type="hidden" name="request_key" value="{{ $view.WithdrawKey }}">
           <input type="hidden" name="goal_id" value="{{ $g.ID }}">
           <input type="hidden" name="return" value="{{ $view.Return }}">
           <div class="op-field-group">
             <div class="op-select-wrap">
-              <select name="account_id" class="op-native-select" aria-label="Cuenta">
+              <select name="account_id" class="op-native-select" aria-label="{{ t "common.account" }}">
                 {{ range $g.Accounts }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .ReservedFormatted }}</option>{{ end }}
               </select>
             </div>
           </div>
-          <div class="op-field-group"><input type="text" name="amount" class="op-native-input" inputmode="decimal" required placeholder="Importe (USD)" aria-label="Importe"></div>
-          <div class="op-field-group"><input type="text" name="reason" class="op-native-input" maxlength="255" required placeholder="Motivo" aria-label="Motivo"></div>
-          <button type="submit" class="mobile-btn mobile-btn-secondary">Retirar</button>
+          <div class="op-field-group"><input type="text" name="amount" class="op-native-input" inputmode="decimal" required placeholder="{{ t "savings.amount_usd" }}" aria-label="{{ t "common.amount" }}"></div>
+          <div class="op-field-group"><input type="text" name="reason" class="op-native-input" maxlength="255" required placeholder="{{ t "common.reason" }}" aria-label="{{ t "common.reason" }}"></div>
+          <button type="submit" class="mobile-btn mobile-btn-secondary">{{ t "savings.withdraw_btn" }}</button>
         </form>
       </section>
       {{ end }}
 
       {{ if not $g.Closed }}
       <section class="mobile-section">
-        <h2 class="section-title">Estado</h2>
-        {{ if $g.CanPause }}<form action="/savings/goals/{{ $g.ID }}/pause" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="mobile-btn mobile-btn-secondary">Pausar</button></form>{{ end }}
-        {{ if $g.CanResume }}<form action="/savings/goals/{{ $g.ID }}/resume" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="mobile-btn mobile-btn-secondary">Reactivar</button></form>{{ end }}
+        <h2 class="section-title">{{ t "common.status" }}</h2>
+        {{ if $g.CanPause }}<form action="/savings/goals/{{ $g.ID }}/pause" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="mobile-btn mobile-btn-secondary">{{ t "savings.pause_btn" }}</button></form>{{ end }}
+        {{ if $g.CanResume }}<form action="/savings/goals/{{ $g.ID }}/resume" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="mobile-btn mobile-btn-secondary">{{ t "savings.resume_btn" }}</button></form>{{ end }}
         <form action="/savings/goals/{{ $g.ID }}/{{ if $g.CanComplete }}complete{{ else }}cancel{{ end }}" method="POST" class="op-fields-container">
           <input type="hidden" name="request_key" value="{{ $view.CloseKey }}">
           <input type="hidden" name="return" value="{{ $view.Return }}">
-          <div class="op-field-group"><input type="text" name="note" class="op-native-input" maxlength="255" required placeholder="{{ if $g.CanComplete }}Nota de cierre{{ else }}Motivo para cancelar{{ end }}" aria-label="Nota"></div>
-          <button type="submit" class="mobile-btn mobile-btn-primary">{{ if $g.CanComplete }}Completar{{ else }}Cancelar meta{{ end }}</button>
+          <div class="op-field-group"><input type="text" name="note" class="op-native-input" maxlength="255" required placeholder="{{ if $g.CanComplete }}{{ t "mobile.close_note_ph" }}{{ else }}{{ t "savings.cancel_reason_ph" }}{{ end }}" aria-label="{{ t "common.notes" }}"></div>
+          <button type="submit" class="mobile-btn mobile-btn-primary">{{ if $g.CanComplete }}{{ t "savings.complete_btn" }}{{ else }}{{ t "savings.cancel_goal" }}{{ end }}</button>
         </form>
       </section>
       {{ end }}
 
       <section class="mobile-section">
-        <h2 class="section-title">Historial</h2>
-        {{ if not $g.Operations }}<p class="section-note">Aún no hay movimientos.</p>{{ else }}
+        <h2 class="section-title">{{ t "savings.history_title" }}</h2>
+        {{ if not $g.Operations }}<p class="section-note">{{ t "savings.no_movements" }}</p>{{ else }}
         <ul class="mobile-list">
           {{ range $g.Operations }}
           <li class="mobile-list-item">

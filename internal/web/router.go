@@ -225,10 +225,15 @@ func NewRouter(logger *slog.Logger, svcs *Services, cfg Config) http.Handler {
 	mux.HandleFunc("POST /settings/exchange-rates/{id}", handleUpdateManualRate(logger, renderer, svcs))
 	mux.HandleFunc("POST /settings/exchange-rates/{id}/toggle", handleToggleManualRate(logger, svcs))
 
+	// Language switch (ES <-> EN). Persisted in ft_lang cookie.
+	mux.HandleFunc("GET /lang", handleSetLanguage())
+	mux.HandleFunc("POST /lang", handleSetLanguage())
+	mux.HandleFunc("POST /settings/language", handleSetLanguage())
+
 	// Mobile equivalents, rendered with the mobile layout against the same
 	// handlers' data.
 	mux.HandleFunc("GET /mobile/configuracion", handleMobileSettings(logger, renderer, svcs))
 	mux.HandleFunc("GET /mobile/tasas", handleMobileExchangeRates(logger, renderer, svcs))
 
-	return mux
+	return langMiddleware(mux)
 }
