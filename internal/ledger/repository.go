@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/MegaByteLombardo/finance-tracker/internal/account"
@@ -546,6 +547,135 @@ func (r *Repository) ListExpenses(ctx context.Context, from, to time.Time) (_ []
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterating expenses: %w", err)
+	}
+	return items, nil
+}
+
+// ListCategoryTransactions returns every INCOME transaction (for flowType
+// Income) or every EXPENSE and REFUND transaction (for flowType Expense) filed
+// under categoryID between two dates inclusive, ordered newest first
+// (effective_date DESC, id DESC).
+//
+// The WHERE clause names what it ACCEPTS (TD-045). TRANSFER, FX_EXCHANGE,
+// OPENING_BALANCE and INDEX_ADJUSTMENT are strictly excluded.
+func (r *Repository) ListCategoryTransactions(
+	ctx context.Context, categoryID int64, flowType TransactionType, from, to time.Time,
+) ([]CategoryFlowItem, error) {
+	typeFilter, err := categoryFlowTypeFilter(flowType)
+	if err != nil {
+		return nil, err
+	}
+	query := categoryFlowQueryPrefix + typeFilter + ` AND t.category_id = ?` + categoryFlowQuerySuffix
+	return r.queryCategoryFlowItems(ctx, query, database.FormatDate(from), database.FormatDate(to), categoryID)
+}
+
+// ListFlowTransactionsExcluding returns every INCOME transaction (for flowType
+// Income) or every EXPENSE and REFUND transaction (for flowType Expense)
+// between two dates inclusive whose category is not in excludeCategoryIDs,
+// ordered newest first (effective_date DESC, id DESC). It backs the "Otras
+// categorías" drill-down so the listed rows match that aggregate line exactly.
+func (r *Repository) ListFlowTransactionsExcluding(
+	ctx context.Context, flowType TransactionType, excludeCategoryIDs []int64, from, to time.Time,
+) ([]CategoryFlowItem, error) {
+	typeFilter, err := categoryFlowTypeFilter(flowType)
+	if err != nil {
+		return nil, err
+	}
+	args := []any{database.FormatDate(from), database.FormatDate(to)}
+	catFilter := ""
+	if len(excludeCategoryIDs) > 0 {
+		placeholders := make([]string, len(excludeCategoryIDs))
+		for i, id := range excludeCategoryIDs {
+			placeholders[i] = "?"
+			args = append(args, id)
+		}
+		catFilter = ` AND (t.category_id IS NULL OR t.category_id NOT IN (` + strings.Join(placeholders, ", ") + `))`
+	}
+	query := categoryFlowQueryPrefix + typeFilter + catFilter + categoryFlowQuerySuffix
+	return r.queryCategoryFlowItems(ctx, query, args...)
+}
+
+const categoryFlowQueryPrefix = `
+	SELECT t.id, t.transaction_type, t.effective_date, t.description,
+	       t.category_id, cat.name,
+	       a.id, a.name, pm.name,
+	       a.currency_code, cur.minor_unit,
+	       SUM(m.amount_minor)
+	  FROM transactions t
+	  JOIN account_movements m     ON m.transaction_id = t.id
+	  JOIN accounts a              ON a.id = m.account_id
+	  JOIN currencies cur          ON cur.code = a.currency_code
+	  LEFT JOIN categories cat     ON cat.id = t.category_id
+	  LEFT JOIN payment_methods pm ON pm.id = t.payment_method_id
+	 WHERE t.effective_date BETWEEN ? AND ?`
+
+const categoryFlowQuerySuffix = `
+	 GROUP BY t.id, t.transaction_type, t.effective_date, t.description,
+	          t.category_id, cat.name, a.id, a.name, pm.name,
+	          a.currency_code, cur.minor_unit
+	 ORDER BY t.effective_date DESC, t.id DESC`
+
+func categoryFlowTypeFilter(flowType TransactionType) (string, error) {
+	switch flowType {
+	case Income:
+		return ` AND t.transaction_type IN ('INCOME')`, nil
+	case Expense:
+		return ` AND t.transaction_type IN ('EXPENSE', 'REFUND')`, nil
+	default:
+		return "", fmt.Errorf("%w: category transactions accept %s or %s, got %q", ErrInvalidInput, Income, Expense, flowType)
+	}
+}
+
+func (r *Repository) queryCategoryFlowItems(ctx context.Context, query string, args ...any) (_ []CategoryFlowItem, err error) {
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("listing category transactions: %w", err)
+	}
+	defer func() {
+		if cerr := rows.Close(); cerr != nil {
+			err = errors.Join(err, fmt.Errorf("closing category transaction rows: %w", cerr))
+		}
+	}()
+
+	items := make([]CategoryFlowItem, 0)
+	for rows.Next() {
+		var (
+			item              CategoryFlowItem
+			txType            string
+			date              string
+			description       sql.NullString
+			categoryID        sql.NullInt64
+			categoryName      sql.NullString
+			paymentMethodName sql.NullString
+		)
+		if err := rows.Scan(&item.TransactionID, &txType, &date, &description,
+			&categoryID, &categoryName,
+			&item.AccountID, &item.AccountName, &paymentMethodName,
+			&item.CurrencyCode, &item.MinorUnit, &item.AmountMinor); err != nil {
+			return nil, fmt.Errorf("reading category transaction row: %w", err)
+		}
+		item.Type = TransactionType(txType)
+		if item.Date, err = database.ParseDate(date); err != nil {
+			return nil, fmt.Errorf("reading the date of transaction %d: %w", item.TransactionID, err)
+		}
+		if description.Valid {
+			text := description.String
+			item.Description = &text
+		}
+		if categoryID.Valid {
+			item.CategoryID = categoryID.Int64
+		}
+		if categoryName.Valid {
+			item.CategoryName = categoryName.String
+		}
+		if paymentMethodName.Valid {
+			name := paymentMethodName.String
+			item.PaymentMethodName = &name
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating category transactions: %w", err)
 	}
 	return items, nil
 }

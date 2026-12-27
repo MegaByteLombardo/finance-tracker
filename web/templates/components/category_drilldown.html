@@ -1,0 +1,144 @@
+{{ define "category_drilldown_body" }}
+<div class="drilldown-content">
+  <header class="drilldown-head">
+    <div class="drilldown-head-main">
+      <div class="drilldown-badges">
+        <span class="badge {{ if .IsIncome }}badge-income{{ else }}badge-expense{{ end }}">{{ .TypeLabel }}</span>
+        {{ if .ShowingPrev }}<span class="badge badge-neutral">Período anterior</span>{{ end }}
+      </div>
+      <h2 id="drilldown-title" class="drilldown-title">{{ if .CategoryName }}{{ .CategoryName }}{{ else }}Categoría{{ end }}</h2>
+      <p class="drilldown-range">
+        {{ spanishDate .From }} &rarr; {{ spanishDate .To }}
+      </p>
+    </div>
+  </header>
+
+  {{ if .HasPrevious }}
+  <nav class="drilldown-tabs" aria-label="Seleccionar período">
+    <a href="{{ .CurrentURL }}"
+       class="dash-period{{ if not .ShowingPrev }} is-active{{ end }}"
+       {{ if not .ShowingPrev }}aria-current="true"{{ end }}
+       hx-get="{{ .CurrentURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
+      Actual ({{ spanishDate .CurrentFrom }} &rarr; {{ spanishDate .CurrentTo }})
+    </a>
+    <a href="{{ .PreviousURL }}"
+       class="dash-period{{ if .ShowingPrev }} is-active{{ end }}"
+       {{ if .ShowingPrev }}aria-current="true"{{ end }}
+       hx-get="{{ .PreviousURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
+      Anterior ({{ spanishDate .PreviousFrom }} &rarr; {{ spanishDate .PreviousTo }})
+    </a>
+  </nav>
+  {{ end }}
+
+  <dl class="drilldown-summary">
+    <div class="lcd drilldown-kpi">
+      <dt>Movimientos</dt>
+      <dd><span class="lcd-value" data-fit>{{ .Count }}</span></dd>
+    </div>
+    <div class="lcd drilldown-kpi">
+      <dt>Total valorado{{ if not .Complete }} (parcial){{ end }}</dt>
+      <dd>
+        <span class="lcd-value {{ if .IsIncome }}amount-income{{ else }}amount-expense{{ end }}" data-fit>{{ formatAmount .TotalFormatted }}<span class="lcd-unit">{{ .BaseCurrencyCode }}</span></span>
+      </dd>
+    </div>
+    {{ if .UnvaluedCount }}
+    <div class="lcd drilldown-kpi drilldown-kpi-warn">
+      <dt>Sin tasa</dt>
+      <dd><span class="lcd-value" data-fit>{{ .UnvaluedCount }}</span></dd>
+    </div>
+    {{ end }}
+  </dl>
+
+  {{ if .UnvaluedCount }}
+  <div class="alert alert-warning" role="alert">
+    <div>
+      <strong>Total parcial:</strong>
+      {{ .UnvaluedCount }} {{ if eq .UnvaluedCount 1 }}movimiento no tiene{{ else }}movimientos no tienen{{ end }} tasa de cambio en su fecha y no se {{ if eq .UnvaluedCount 1 }}incluye{{ else }}incluyen{{ end }} en el total valorado.
+      <a href="/settings/exchange-rates" style="margin-left: 6px; font-weight: 600; text-decoration: underline;">Agregar tasa &rarr;</a>
+    </div>
+  </div>
+  {{ end }}
+
+  {{ if .Transactions }}
+  <div class="table-container drilldown-table-wrap">
+    <table class="data-table drilldown-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Descripción</th>
+          <th>Cuenta</th>
+          <th>Método</th>
+          <th class="cell-right">Monto</th>
+          <th class="cell-right">En {{ .BaseCurrencyCode }}</th>
+          <th class="cell-right">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Transactions }}
+        <tr class="{{ if .IsRefund }}drilldown-row-refund{{ end }}">
+          <td class="cell-mono drilldown-cell-date">{{ formatDate .Date }}</td>
+          <td>
+            <div class="drilldown-desc">
+              {{ if .Description }}{{ derefString .Description }}{{ else }}<span class="text-muted" style="font-style: italic; font-weight: 500;">Sin descripción</span>{{ end }}
+            </div>
+            <div class="drilldown-meta">
+              {{ if .IsRefund }}
+                <span class="badge badge-income">Devolución</span>
+                <span class="drilldown-note-inline">reduce gasto</span>
+              {{ else if .IsIncome }}
+                <span class="badge badge-income">Ingreso</span>
+              {{ else }}
+                <span class="badge badge-expense">Gasto</span>
+              {{ end }}
+              {{ if $.Other }}<span class="drilldown-cat-tag">{{ .CategoryName }}</span>{{ end }}
+            </div>
+          </td>
+          <td>{{ .AccountName }}</td>
+          <td>{{ paymentMethodLabel .PaymentMethodName }}</td>
+          <td class="cell-right cell-mono {{ if or .IsIncome .IsRefund }}amount-income{{ else }}amount-expense{{ end }}" style="white-space: nowrap;">
+            {{ .OriginalAmountDisplay }} {{ .CurrencyCode }}
+          </td>
+          <td class="cell-right cell-mono" style="white-space: nowrap;">
+            {{ if .Valued }}
+              <span class="{{ if .IsRefund }}amount-income{{ end }}">{{ .BaseAmountDisplay }} {{ $.BaseCurrencyCode }}</span>
+            {{ else }}
+              <span class="badge badge-warning">sin tasa</span>
+            {{ end }}
+          </td>
+          <td class="cell-right">
+            <a href="{{ .EditURL $.ReturnTo }}" class="btn btn-sm btn-secondary">Editar</a>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="drilldown-empty">
+    <p class="text-muted">No hay movimientos de esta categoría en el período seleccionado.</p>
+    {{ if and .HasPrevious (not .ShowingPrev) }}
+    <p style="margin-top: var(--space-2);">
+      <a href="{{ .PreviousURL }}" class="btn btn-sm btn-secondary" hx-get="{{ .PreviousURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
+        Ver período anterior ({{ spanishDate .PreviousFrom }} &rarr; {{ spanishDate .PreviousTo }})
+      </a>
+    </p>
+    {{ end }}
+  </div>
+  {{ end }}
+
+  <p class="drilldown-footnote text-muted">
+    {{ if .IsExpense }}Incluye gastos y devoluciones (las devoluciones restan del gasto neto). {{ end }}
+    Solo movimientos {{ if .IsIncome }}INCOME{{ else }}EXPENSE y REFUND{{ end }}: las transferencias, cambios de divisa, saldos iniciales y ajustes de índice quedan excluidos.
+    Cada movimiento se valora con la tasa de referencia de su propia fecha.
+  </p>
+</div>
+{{ end }}
+
+{{ define "category_drilldown_modal" }}
+<div class="drilldown-backdrop" data-drilldown-backdrop>
+  <div class="drilldown-dialog card" role="dialog" aria-modal="true" aria-labelledby="drilldown-title" tabindex="-1">
+    <button type="button" class="drilldown-close btn btn-sm btn-secondary" data-drilldown-close aria-label="Cerrar detalle">&times;</button>
+    {{ template "category_drilldown_body" . }}
+  </div>
+</div>
+{{ end }}

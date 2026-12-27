@@ -2498,6 +2498,30 @@ html, body {
 .op-submit-btn.btn-exchange {
   background: linear-gradient(180deg, var(--key-primary-top), var(--key-primary-bottom));
 }
+
+/* Category drill-down clickable rows (Dashboard & Recap mobile) */
+.spending-row-has-link {
+  padding: 0;
+}
+.spending-row-link {
+  display: block;
+  padding: 9px 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.spending-row-link:active {
+  background: var(--paper-hover);
+}
+.spending-chevron {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--m-text-muted);
+  font-weight: 700;
+}
+.drilldown-mobile-page {
+  padding-bottom: 84px;
+}
 .op-submit-btn:hover { opacity: 1; filter: brightness(1.05); }
 .op-submit-btn:active,
 .mobile-btn-primary:active {

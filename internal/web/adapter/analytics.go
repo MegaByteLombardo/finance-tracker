@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/MegaByteLombardo/finance-tracker/internal/analytics"
+	"github.com/MegaByteLombardo/finance-tracker/internal/ledger"
 	"github.com/MegaByteLombardo/finance-tracker/internal/money"
 	"github.com/MegaByteLombardo/finance-tracker/internal/web"
 )
@@ -278,4 +279,61 @@ func toWebRecapCategories(lines []analytics.CategoryChange) []web.RecapCategory 
 		})
 	}
 	return out
+}
+
+func (a *analyticsAdapter) CategoryTransactions(ctx context.Context, req web.CategoryDrilldownRequest) (web.CategoryDrilldown, error) {
+	flowType := ledger.TransactionType(req.FlowType)
+	period := analytics.Period{From: req.From, To: req.To}
+
+	var (
+		res analytics.CategoryDrilldown
+		err error
+	)
+	if req.Other {
+		res, err = a.svc.OtherCategoryTransactions(ctx, req.ExcludeIDs, flowType, period)
+	} else {
+		res, err = a.svc.CategoryTransactions(ctx, req.CategoryID, flowType, period)
+	}
+	if err != nil {
+		if translated := TranslateLedgerError(err); translated != err {
+			return web.CategoryDrilldown{}, translated
+		}
+		return web.CategoryDrilldown{}, TranslateValuationError(err)
+	}
+
+	out := web.CategoryDrilldown{
+		CategoryID:       res.CategoryID,
+		CategoryName:     res.CategoryName,
+		FlowType:         web.TransactionType(res.FlowType),
+		Other:            res.Other,
+		From:             res.Period.From,
+		To:               res.Period.To,
+		BaseCurrencyCode: res.BaseCurrencyCode,
+		Transactions:     make([]web.CategoryDrilldownItem, 0, len(res.Transactions)),
+		Count:            res.Count,
+		UnvaluedCount:    res.UnvaluedCount,
+		Complete:         res.Complete,
+		TotalMinor:       res.TotalMinor,
+		TotalFormatted:   res.TotalFormatted,
+	}
+	for _, tx := range res.Transactions {
+		out.Transactions = append(out.Transactions, web.CategoryDrilldownItem{
+			TransactionID:     tx.TransactionID,
+			Type:              web.TransactionType(tx.Type),
+			Date:              tx.Date,
+			Description:       tx.Description,
+			CategoryID:        tx.CategoryID,
+			CategoryName:      tx.CategoryName,
+			AccountID:         tx.AccountID,
+			AccountName:       tx.AccountName,
+			PaymentMethodName: tx.PaymentMethodName,
+			CurrencyCode:      tx.CurrencyCode,
+			AmountMinor:       tx.AmountMinor,
+			AmountFormatted:   tx.AmountFormatted,
+			BaseMinor:         tx.BaseMinor,
+			BaseFormatted:     tx.BaseFormatted,
+			Valued:            tx.Valued,
+		})
+	}
+	return out, nil
 }

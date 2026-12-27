@@ -31,6 +31,9 @@ type MobileCashFlowView struct {
 
 	CurrencyCode      string
 	PeriodDescription string
+	Preset            DashboardPreset
+	PeriodFrom        time.Time
+	PeriodTo          time.Time
 
 	CashFlow    CashFlow
 	Spending    Spending
@@ -42,6 +45,35 @@ type MobileCashFlowView struct {
 
 	// MissingExpenses are why Spending.Change may be unavailable.
 	MissingExpenses []MissingExpense
+}
+
+// ExpenseCategoryURL builds the drill-down URL for a mobile dashboard spending
+// category row (including "Otras categorías").
+func (v MobileCashFlowView) ExpenseCategoryURL(cat CategoryComparison) string {
+	ret := "/mobile"
+	if v.Preset != "" {
+		ret = "/mobile?period=" + string(v.Preset)
+	}
+	if cat.Other {
+		var exclude []int64
+		for _, c := range v.Spending.Categories {
+			if !c.Other && c.CategoryID > 0 {
+				exclude = append(exclude, c.CategoryID)
+			}
+		}
+		return OtherCategoryDrilldownURL(exclude, TransactionTypeExpense, v.PeriodFrom, v.PeriodTo, ret)
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeExpense, v.PeriodFrom, v.PeriodTo, time.Time{}, time.Time{}, ret)
+}
+
+// IncomeCategoryURL builds the drill-down URL for a mobile dashboard income
+// category row.
+func (v MobileCashFlowView) IncomeCategoryURL(cat CategoryAmount) string {
+	ret := "/mobile"
+	if v.Preset != "" {
+		ret = "/mobile?period=" + string(v.Preset)
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeIncome, v.PeriodFrom, v.PeriodTo, time.Time{}, time.Time{}, ret)
 }
 
 // MobileHeaderView holds information for the mobile top bar.
@@ -229,6 +261,9 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 				Available:         true,
 				CurrencyCode:      base,
 				PeriodDescription: dash.Preset.Description(),
+				Preset:            dash.Preset,
+				PeriodFrom:        dash.PeriodFrom,
+				PeriodTo:          dash.PeriodTo,
 				CashFlow:          dash.CashFlow,
 				Spending:          dash.Spending,
 				HasPrevious:       dash.HasPrevious,

@@ -2398,3 +2398,207 @@ input[data-type="currency"] {
 .tape-settings-text { display: flex; flex-direction: column; min-width: 0; font-size: 0.875rem; }
 .tape-settings-text small { color: var(--text-muted); font-size: 0.8125rem; }
 .tape-settings-move { display: inline-flex; gap: var(--space-1); flex: none; }
+
+/* ==========================================================================
+   Category transaction drill-down (Dashboard & Recap)
+   ========================================================================== */
+.ledger-row-has-link {
+  display: block;
+  padding: 0;
+}
+.ledger-row-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  padding: 0.65rem 0.45rem;
+  margin: 0 -0.45rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background-color 120ms ease;
+}
+.ledger-row-link:hover {
+  background: var(--paper-hover);
+  color: inherit;
+}
+.ledger-row-link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.ledger-chevron {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: var(--text-subtle);
+  font-weight: 700;
+  transition: transform 120ms ease, color 120ms ease;
+}
+.ledger-row-link:hover .ledger-chevron,
+.ledger-row-link:focus-visible .ledger-chevron {
+  color: var(--text-main);
+  transform: translateX(2px);
+}
+
+body.has-drilldown-open {
+  overflow: hidden;
+}
+
+.drilldown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.drilldown-dialog {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(88vh, 860px);
+  overflow: auto;
+  padding: var(--space-5);
+  background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 var(--panel-bevel-hi), var(--shadow-lg);
+}
+
+.drilldown-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  z-index: 2;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 1.25rem;
+}
+
+.drilldown-content {
+  display: grid;
+  gap: var(--space-4);
+}
+.drilldown-head {
+  padding-right: 2.5rem;
+}
+.drilldown-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.drilldown-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.drilldown-range {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.drilldown-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.drilldown-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.drilldown-kpi {
+  padding: var(--space-3);
+  display: grid;
+  gap: 0.2rem;
+}
+.drilldown-kpi dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lcd-muted);
+}
+.drilldown-kpi dd {
+  margin: 0;
+}
+.drilldown-kpi .lcd-value {
+  font-size: 1.35rem;
+}
+.drilldown-kpi-warn .lcd-value {
+  color: var(--warning-text);
+}
+
+.drilldown-table-wrap {
+  background: var(--paper);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.drilldown-table th,
+.drilldown-table td {
+  vertical-align: top;
+}
+.drilldown-cell-date {
+  white-space: nowrap;
+}
+.drilldown-desc {
+  font-weight: 600;
+  color: var(--text-main);
+}
+.drilldown-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+.drilldown-note-inline {
+  font-size: 0.75rem;
+  color: var(--success-text);
+  font-weight: 600;
+}
+.drilldown-cat-tag {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.drilldown-row-refund {
+  background: var(--success-bg);
+}
+.drilldown-empty {
+  padding: var(--space-5);
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.drilldown-footnote {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .drilldown-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .drilldown-dialog {
+    width: 100%;
+    max-height: 88vh;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: var(--space-4);
+  }
+  .drilldown-kpi .lcd-value {
+    font-size: 1.15rem;
+  }
+}

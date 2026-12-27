@@ -15,6 +15,7 @@
   <script src="/static/js/ui-controls.js"></script>
   <script src="/static/js/chart_tooltip.js" defer></script>
   <script src="/static/js/fit.js" defer></script>
+  <script src="/static/js/drilldown.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -36,6 +37,8 @@
   <footer class="app-footer">
     <p>Finance Tracker · Saldos derivados del ledger · Patrimonio valorado con tasas de referencia · <a href="/mobile" style="color: inherit; text-decoration: underline; font-weight: 600;">Abrir Vista Móvil</a></p>
   </footer>
+
+  <div id="drilldown-root" aria-live="polite"></div>
 
   <script>
     (function() {

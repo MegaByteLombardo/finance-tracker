@@ -512,6 +512,35 @@ func (r Recap) MissingExpenses() []MissingExpense {
 	return missingExpenses(r.BaseCurrencyCode, r.CashFlow, r.PreviousCashFlow, r.HasPrevious)
 }
 
+// ReturnURL builds the recap URL for returning cleanly after editing a
+// transaction from a drill-down.
+func (r Recap) ReturnURL(basePath string) string {
+	return RecapURL(basePath, r.Granularity, r.PeriodFrom)
+}
+
+// ExpenseCategoryURL builds the drill-down URL for a recap expense category,
+// carrying the previous period bounds when available so "sin gasto" categories
+// can still be inspected.
+func (r Recap) ExpenseCategoryURL(cat RecapCategory, basePath string) string {
+	var prevFrom, prevTo time.Time
+	if r.HasPrevious {
+		prevFrom, prevTo = r.PreviousFrom, r.PreviousTo
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeExpense,
+		r.PeriodFrom, r.PeriodTo, prevFrom, prevTo, r.ReturnURL(basePath))
+}
+
+// IncomeCategoryURL builds the drill-down URL for a recap income category,
+// carrying the previous period bounds when available.
+func (r Recap) IncomeCategoryURL(cat RecapCategory, basePath string) string {
+	var prevFrom, prevTo time.Time
+	if r.HasPrevious {
+		prevFrom, prevTo = r.PreviousFrom, r.PreviousTo
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeIncome,
+		r.PeriodFrom, r.PeriodTo, prevFrom, prevTo, r.ReturnURL(basePath))
+}
+
 // RecapNav is a recap's selector and arrows.
 type RecapNav struct {
 	Granularities []RecapOption

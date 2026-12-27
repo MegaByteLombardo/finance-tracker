@@ -231,6 +231,42 @@ func (s *Service) ListExpenses(ctx context.Context, from, to time.Time) ([]Expen
 	return s.repo.ListExpenses(ctx, from, to)
 }
 
+// ListCategoryTransactions returns every INCOME (for flowType Income) or
+// EXPENSE and REFUND (for flowType Expense) transaction for categoryID between
+// two dates inclusive, ordered newest first (effective_date DESC, id DESC).
+func (s *Service) ListCategoryTransactions(
+	ctx context.Context, categoryID int64, flowType TransactionType, from, to time.Time,
+) ([]CategoryFlowItem, error) {
+	if categoryID <= 0 {
+		return nil, fmt.Errorf("%w: category id must be positive, got %d", ErrInvalidInput, categoryID)
+	}
+	if flowType != Income && flowType != Expense {
+		return nil, fmt.Errorf("%w: category transactions accept %s or %s, got %q", ErrInvalidInput, Income, Expense, flowType)
+	}
+	if to.Before(from) {
+		return nil, fmt.Errorf("%w: the range ends on %s, before it starts on %s",
+			ErrInvalidInput, database.FormatDate(to), database.FormatDate(from))
+	}
+	return s.repo.ListCategoryTransactions(ctx, categoryID, flowType, from, to)
+}
+
+// ListFlowTransactionsExcluding returns every INCOME (for flowType Income) or
+// EXPENSE and REFUND (for flowType Expense) transaction between two dates
+// inclusive whose category is not in excludeCategoryIDs, ordered newest first
+// (effective_date DESC, id DESC).
+func (s *Service) ListFlowTransactionsExcluding(
+	ctx context.Context, flowType TransactionType, excludeCategoryIDs []int64, from, to time.Time,
+) ([]CategoryFlowItem, error) {
+	if flowType != Income && flowType != Expense {
+		return nil, fmt.Errorf("%w: category transactions accept %s or %s, got %q", ErrInvalidInput, Income, Expense, flowType)
+	}
+	if to.Before(from) {
+		return nil, fmt.Errorf("%w: the range ends on %s, before it starts on %s",
+			ErrInvalidInput, database.FormatDate(to), database.FormatDate(from))
+	}
+	return s.repo.ListFlowTransactionsExcluding(ctx, flowType, excludeCategoryIDs, from, to)
+}
+
 // recordRequest is the shared shape behind the three use cases. It is
 // unexported on purpose: the public API is one method per use case, so that
 // invalid combinations have no signature to arrive through.

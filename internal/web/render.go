@@ -245,6 +245,7 @@ func (rn *Renderer) RenderPage(w http.ResponseWriter, r *http.Request, status in
 		"components/card_terms_fields.html",
 		"components/card_obligations.html",
 		"components/ticker_bay.html",
+		"components/category_drilldown.html",
 		cleanPage,
 	)
 	if err != nil {
@@ -296,6 +297,7 @@ func (rn *Renderer) RenderMobilePage(w http.ResponseWriter, r *http.Request, sta
 		"components/mobile/payment_methods_view.html",
 		"components/help.html",
 		"components/ticker_bay.html",
+		"components/category_drilldown.html",
 		cleanPage,
 	)
 	if err != nil {
