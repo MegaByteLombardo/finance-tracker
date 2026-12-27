@@ -700,6 +700,12 @@ a:hover { color: var(--accent-hover); }
 }
 
 .card { overflow: hidden; min-width: 0; }
+/* Allow open custom dropdowns/datepickers inside a card to escape its bounds
+   and paint above subsequent cards. */
+.card:has(.ft-select-dropdown.is-open, .ft-datepicker-dropdown.is-open, .tx-ms.is-open) {
+  overflow: visible;
+  z-index: 20;
+}
 
 .card::before,
 .card::after,
