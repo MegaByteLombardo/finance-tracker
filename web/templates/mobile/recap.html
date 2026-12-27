@@ -149,15 +149,20 @@
           <ul class="spending-list">
             {{ range $r.ExpenseCategories }}
             {{ if or .Rose .Fell }}
-            <li class="spending-row">
-              <div class="spending-row-top">
-                <span class="spending-name">{{ if .Rose }}▲{{ else }}▼{{ end }} {{ .CategoryName }}</span>
-                <span class="spending-amount {{ if .Rose }}is-expense{{ else }}is-income{{ end }}">{{ signedChange .Change }}</span>
-              </div>
-              <div class="spending-row-bottom">
-                <span>{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-                <span>{{ if .IsNew }}{{ t "recap.badge_new" }}{{ else if .IsGone }}{{ t "recap.badge_no_expense" }}{{ else }}{{ signedRatio .Change.Percent }}{{ end }}</span>
-              </div>
+            {{ $url := $r.ExpenseCategoryURL . "/mobile/recap" }}
+            <li class="spending-row spending-row-has-link">
+              <a href="{{ $url }}" class="spending-row-link"
+                 hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+                 data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+                <div class="spending-row-top">
+                  <span class="spending-name">{{ if .Rose }}▲{{ else }}▼{{ end }} {{ .CategoryName }}</span>
+                  <span class="spending-amount {{ if .Rose }}is-expense{{ else }}is-income{{ end }}">{{ signedChange .Change }}<span class="spending-chevron" aria-hidden="true">&#8250;</span></span>
+                </div>
+                <div class="spending-row-bottom">
+                  <span>{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+                  <span>{{ if .IsNew }}{{ t "recap.badge_new" }}{{ else if .IsGone }}{{ t "recap.badge_no_expense" }}{{ else }}{{ signedRatio .Change.Percent }}{{ end }}</span>
+                </div>
+              </a>
             </li>
             {{ end }}
             {{ end }}

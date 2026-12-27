@@ -16,6 +16,7 @@
   <script src="/static/js/chart_tooltip.js" defer></script>
   <script src="/static/js/category_chart_tooltip.js" defer></script>
   <script src="/static/js/fit.js" defer></script>
+  <script src="/static/js/drilldown.js" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -37,6 +38,8 @@
   <footer class="app-footer">
     <p>{{ t "footer.text" }} · <a href="/mobile" style="color: inherit; text-decoration: underline; font-weight: 600;">{{ t "footer.open_mobile" }}</a></p>
   </footer>
+
+  <div id="drilldown-root" aria-live="polite"></div>
 
   <script>
     (function() {

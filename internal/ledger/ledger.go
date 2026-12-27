@@ -704,6 +704,34 @@ type IncomeItem struct {
 	AmountMinor int64
 }
 
+// CategoryFlowItem is one INCOME, EXPENSE, or REFUND transaction contributing
+// to a category's cash-flow figure over a period, in its own currency.
+//
+// It carries the movement's signed amount as stored (INCOME and REFUND
+// positive, EXPENSE negative) so a caller can compute exact cash-flow totals
+// matching ListFlows while clearly distinguishing refunds from expenses
+// (TD-068, TD-090).
+type CategoryFlowItem struct {
+	TransactionID int64
+	Type          TransactionType
+	Date          time.Time
+	Description   *string
+
+	CategoryID   int64
+	CategoryName string
+
+	AccountID         int64
+	AccountName       string
+	PaymentMethodName *string
+
+	CurrencyCode string
+	MinorUnit    int
+
+	// AmountMinor is the stored signed amount: positive for INCOME and REFUND,
+	// negative for EXPENSE.
+	AmountMinor int64
+}
+
 // RecordIncomeInput is the input to Service.RecordIncome.
 type RecordIncomeInput struct {
 	AccountID int64

@@ -245,11 +245,16 @@
         {{ with $r.ExpensesUp }}
         <ul class="ledger">
           {{ range . }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ end }}</span>
-            <span class="ledger-figure amount-expense">{{ signedChange .Change }}</span>
-            <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+          {{ $url := $r.ExpenseCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-expense">{{ signedChange .Change }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>
@@ -268,11 +273,16 @@
         {{ with $r.ExpensesDown }}
         <ul class="ledger">
           {{ range . }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_expense" }}</span>{{ end }}</span>
-            <span class="ledger-figure amount-income">{{ signedChange .Change }}</span>
-            <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+          {{ $url := $r.ExpenseCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_expense" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-income">{{ signedChange .Change }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>
@@ -291,11 +301,16 @@
         {{ if $r.IncomeCategories }}
         <ul class="ledger">
           {{ range $r.IncomeCategories }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ else if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_income" }}</span>{{ end }}</span>
-            <span class="ledger-figure amount-income">{{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub">{{ if $r.HasPrevious }}{{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ if $r.HasPrevious }}{{ signedChange .Change }}{{ end }}</span>
+          {{ $url := $r.IncomeCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ else if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_income" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-income">{{ formatAmount .CurrentFormatted }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ if $r.HasPrevious }}{{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ if $r.HasPrevious }}{{ signedChange .Change }}{{ end }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>

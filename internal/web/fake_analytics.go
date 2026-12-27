@@ -23,6 +23,7 @@ type FakeAnalytics struct {
 	monthCashFlow   *CashFlow
 	recap           *Recap
 	categoryHistory *CategoryHistory
+	drilldown       *CategoryDrilldown
 	err             error
 
 	// Requested records the presets asked for, so a test can check what a
@@ -34,6 +35,9 @@ type FakeAnalytics struct {
 
 	// CategoryHistoryRequests records category history calls.
 	CategoryHistoryRequests []CategoryHistoryRequest
+
+	// DrilldownRequests records the drill-downs asked for.
+	DrilldownRequests []CategoryDrilldownRequest
 }
 
 // Set makes Dashboard return this value, with the requested preset filled in.
@@ -259,6 +263,50 @@ func (f *FakeAnalytics) CategoryHistory(_ context.Context, req CategoryHistoryRe
 		SelectedTotalFormatted: "0.00", SelectedPreviousTotalFormatted: "0.00",
 		PeriodComplete: true, PreviousPeriodComplete: true, SelectedComplete: true,
 		SelectedChange: Change{Defined: true, AmountFormatted: "0.00"},
+	}, nil
+}
+
+// SetDrilldown makes CategoryTransactions return this value.
+func (f *FakeAnalytics) SetDrilldown(d CategoryDrilldown) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.drilldown = &d
+}
+
+// CategoryTransactions returns what a test set, or an empty drill-down for the
+// requested period.
+func (f *FakeAnalytics) CategoryTransactions(_ context.Context, req CategoryDrilldownRequest) (CategoryDrilldown, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.DrilldownRequests = append(f.DrilldownRequests, req)
+	if f.err != nil {
+		return CategoryDrilldown{}, f.err
+	}
+	if f.drilldown != nil {
+		out := *f.drilldown
+		out.FlowType = req.FlowType
+		out.From = req.From
+		out.To = req.To
+		out.Other = req.Other
+		if req.CategoryID > 0 {
+			out.CategoryID = req.CategoryID
+		}
+		return out, nil
+	}
+	name := ""
+	if req.Other {
+		name = "Otras categorías"
+	}
+	return CategoryDrilldown{
+		CategoryID:       req.CategoryID,
+		CategoryName:     name,
+		FlowType:         req.FlowType,
+		Other:            req.Other,
+		From:             req.From,
+		To:               req.To,
+		BaseCurrencyCode: "USD",
+		Complete:         true,
+		TotalFormatted:   "0.00",
 	}, nil
 }
 

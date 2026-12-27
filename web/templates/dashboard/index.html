@@ -365,7 +365,15 @@
         <h3 class="dash-subtitle">{{ t "dashboard.income_by_category" }}</h3>
         <ul class="ledger">
           {{ range $a.CashFlow.IncomeCategories }}
-          <li class="ledger-row"><span class="ledger-name">{{ .CategoryName }}</span><span class="ledger-figure amount-income">{{ formatAmount .AmountFormatted }}</span></li>
+          {{ $url := $a.IncomeCategoryURL . "/" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="Ver movimientos de {{ .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}</span>
+              <span class="ledger-figure amount-income">{{ formatAmount .AmountFormatted }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+            </a>
+          </li>
           {{ end }}
         </ul>
         {{ end }}
@@ -376,12 +384,17 @@
         {{ if $a.Spending.Categories }}
         <ul class="ledger">
           {{ range $a.Spending.Categories }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ if .Other }}<span class="text-muted">{{ .CategoryName }}</span>{{ else }}{{ .CategoryName }}{{ end }}</span>
-            <span class="ledger-figure">{{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub">{{ ratio .Share }}{{ if $a.HasPrevious }} · {{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
-            {{ if $a.HasPrevious }}<span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>{{ end }}
-            {{ if .Share.Defined }}<span class="ledger-bar is-expense" aria-hidden="true"><span style="width: {{ .Share.Formatted }}%"></span></span>{{ end }}
+          {{ $url := $a.ExpenseCategoryURL . "/" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ if .Other }}<span class="text-muted">{{ .CategoryName }}</span>{{ else }}{{ .CategoryName }}{{ end }}</span>
+              <span class="ledger-figure">{{ formatAmount .CurrentFormatted }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ ratio .Share }}{{ if $a.HasPrevious }} · {{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
+              {{ if $a.HasPrevious }}<span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>{{ end }}
+              {{ if .Share.Defined }}<span class="ledger-bar is-expense" aria-hidden="true"><span style="width: {{ .Share.Formatted }}%"></span></span>{{ end }}
+            </a>
           </li>
           {{ end }}
         </ul>
