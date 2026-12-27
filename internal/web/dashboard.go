@@ -19,6 +19,8 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		ctx := r.Context()
 		preset := ParseDashboardPreset(r.URL.Query().Get("period"))
 		chart, keepChart := parseChartPreset(r.URL.Query().Get("chart"), preset)
+		catParams := parseCategoryChartParams(r.URL.Query(), preset)
+		keepCat := catParams.keepQuery()
 
 		balances, err := svcs.Ledger.ListAccountBalances(ctx, false)
 		if err != nil {
@@ -42,7 +44,7 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		}
 
 		data := DashboardView{
-			Periods:            periodOptions("/", preset, keepChart),
+			Periods:            periodOptions("/", preset, keepChart, keepCat),
 			RecentTransactions: txs,
 			HasAccounts:        len(balances) > 0,
 			HasCategories:      len(cats) > 0,
@@ -61,7 +63,8 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		} else {
 			data.Analytics = dash
 			data.NetWorth = dash.NetWorth
-			data.History = loadHistory(r, logger, svcs, "/", dash, preset, chart)
+			data.History = loadHistory(r, logger, svcs, "/", dash, preset, chart, keepCat)
+			data.CategoryHistory = loadCategoryHistory(r, logger, svcs, "/", preset, keepChart, catParams, cats)
 		}
 
 		data.Savings = loadSavingsSummary(r, logger, svcs)

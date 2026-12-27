@@ -33,6 +33,10 @@ type AnalyticsService interface {
 	// before it (docs/m6.5-contract.md). An unknown granularity is
 	// ErrInvalidInput; a handler normalises the query with ParseRecapRequest.
 	Recap(ctx context.Context, req RecapRequest) (Recap, error)
+
+	// CategoryHistory computes the daily evolution of multiple categories over
+	// a preset, with peaks, drops, period-over-period change and comparisons.
+	CategoryHistory(ctx context.Context, req CategoryHistoryRequest) (CategoryHistory, error)
 }
 
 // DashboardPreset names a dashboard period.
@@ -420,4 +424,126 @@ type DashboardAnalytics struct {
 	PreviousCashFlow CashFlow
 
 	Spending Spending
+}
+
+// CategoryHistoryRequest selects what the dashboard's category evolution card
+// computes.
+type CategoryHistoryRequest struct {
+	Preset      DashboardPreset
+	Type        CategoryType // CategoryTypeExpense or CategoryTypeIncome
+	CategoryIDs []int64
+	ExplicitIDs bool
+}
+
+// CategoryDayPoint is one category's value on a single day, in the base
+// currency.
+type CategoryDayPoint struct {
+	Date            time.Time
+	AmountMinor     int64
+	AmountFormatted string
+	Complete        bool
+	HasActivity     bool
+	Count           int
+}
+
+// CategoryStep is a day-over-day rise or drop between two consecutive complete
+// days.
+type CategoryStep struct {
+	DayIndex       int
+	Date           time.Time
+	FromDate       time.Time
+	FromMinor      int64
+	ToMinor        int64
+	DeltaMinor     int64
+	DeltaFormatted string
+	Percent        Ratio
+}
+
+// CategorySeries is one checked category's daily line, peak/drop stats, and
+// comparison against the previous period.
+type CategorySeries struct {
+	CategoryID   int64
+	CategoryName string
+	ColorIndex   int
+
+	Points []CategoryDayPoint
+
+	TotalMinor             int64
+	TotalFormatted         string
+	PreviousTotalMinor     int64
+	PreviousTotalFormatted string
+	Change                 Change
+	Share                  Ratio
+	Count                  int
+	Complete               bool
+	PreviousComplete       bool
+	IncompleteDays         int
+	Missing                []MissingFlow
+
+	HasPeak       bool
+	PeakDayIndex  int
+	PeakDate      time.Time
+	PeakMinor     int64
+	PeakFormatted string
+
+	HasLow           bool
+	LowDayIndex      int
+	LowDate          time.Time
+	LowMinor         int64
+	LowFormatted     string
+	PeakToLowPercent Ratio
+
+	HasMaxRise bool
+	MaxRise    CategoryStep
+
+	HasMaxDrop bool
+	MaxDrop    CategoryStep
+}
+
+// CategorySummary is one selectable category in the card's checkbox list.
+type CategorySummary struct {
+	CategoryID        int64
+	CategoryName      string
+	TotalMinor        int64
+	TotalFormatted    string
+	PreviousMinor     int64
+	PreviousFormatted string
+	Selected          bool
+	ColorIndex        int
+	HasMissing        bool
+}
+
+// CategoryHistory is the computed data for the dashboard's category evolution
+// card.
+type CategoryHistory struct {
+	Preset           DashboardPreset
+	Type             CategoryType
+	Today            time.Time
+	PeriodFrom       time.Time
+	PeriodTo         time.Time
+	PreviousFrom     time.Time
+	PreviousTo       time.Time
+	HasPrevious      bool
+	BaseCurrencyCode string
+	BaseMinorUnit    int
+
+	PeriodTotalMinor             int64
+	PeriodTotalFormatted         string
+	PreviousPeriodTotalMinor     int64
+	PreviousPeriodTotalFormatted string
+	PeriodComplete               bool
+	PreviousPeriodComplete       bool
+
+	SelectedTotalMinor             int64
+	SelectedTotalFormatted         string
+	SelectedPreviousTotalMinor     int64
+	SelectedPreviousTotalFormatted string
+	SelectedChange                 Change
+	SelectedShare                  Ratio
+	SelectedComplete               bool
+
+	Categories     []CategorySummary
+	Series         []CategorySeries
+	IncompleteDays int
+	Missing        []MissingFlow
 }

@@ -374,10 +374,21 @@ func xAxis(points []NetWorthPoint, x func(int) int) ([]ChartXTick, string) {
 }
 
 func xAxisLang(points []NetWorthPoint, x func(int) int, lang Lang) ([]ChartXTick, string) {
-	n := len(points)
-	var ticks []ChartXTick
+	dates := make([]time.Time, len(points))
 	for i, p := range points {
-		d := p.Date
+		dates[i] = p.Date
+	}
+	return xAxisDatesLang(dates, x, lang)
+}
+
+func xAxisDates(dates []time.Time, x func(int) int) ([]ChartXTick, string) {
+	return xAxisDatesLang(dates, x, DefaultLang)
+}
+
+func xAxisDatesLang(dates []time.Time, x func(int) int, lang Lang) ([]ChartXTick, string) {
+	n := len(dates)
+	var ticks []ChartXTick
+	for i, d := range dates {
 		var label, sub string
 		switch {
 		case n <= 8:
@@ -420,7 +431,7 @@ func xAxisLang(points []NetWorthPoint, x func(int) int, lang Lang) ([]ChartXTick
 		return ticks, ""
 	}
 	var marks strings.Builder
-	for i := range points {
+	for i := range dates {
 		if i > 0 {
 			marks.WriteByte(' ')
 		}
