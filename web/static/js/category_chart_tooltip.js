@@ -13,7 +13,15 @@
 
   const CANVAS_WIDTH = 1000;
   const CANVAS_HEIGHT = 240;
-  const GAP_MESSAGE = 'Sin tasa';
+  function isEN() {
+    return (document.documentElement.lang || '').toLowerCase().startsWith('en');
+  }
+  function gapMessage() {
+    return isEN() ? 'No rate' : 'Sin tasa';
+  }
+  function isPeakTag(tag) {
+    return tag === 'PICO' || tag === 'PEAK';
+  }
 
   const cache = new WeakMap();
   const current = new WeakMap();
@@ -91,14 +99,14 @@
 
       if (item.tag) {
         const tag = document.createElement('span');
-        tag.className = 'cat-tooltip-tag is-' + (item.tag === 'PICO' ? 'peak' : 'drop');
+        tag.className = 'cat-tooltip-tag is-' + (isPeakTag(item.tag) ? 'peak' : 'drop');
         tag.textContent = item.tag;
         row.appendChild(tag);
       }
 
       const val = document.createElement('strong');
       val.className = 'cat-tooltip-val';
-      val.textContent = item.ok ? item.v : GAP_MESSAGE;
+      val.textContent = item.ok ? item.v : gapMessage();
       row.appendChild(val);
 
       p.rowsEl.appendChild(row);

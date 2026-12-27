@@ -203,11 +203,12 @@ func loadCategoryHistory(
 	params categoryChartParams,
 	allCats []Category,
 ) CategoryHistoryView {
+	lang := LangFromRequest(r)
 	periods := make([]PeriodOption, 0, len(DashboardPresets()))
 	for _, preset := range DashboardPresets() {
 		periods = append(periods, PeriodOption{
 			Preset: preset,
-			Label:  preset.Label(),
+			Label:  presetLabelLang(lang, preset),
 			URL:    buildCategoryHistoryURL(path, pagePeriod, keepChart, string(preset), params.Type, params.KeepIDs),
 			Active: preset == params.Preset,
 		})
@@ -237,16 +238,16 @@ func loadCategoryHistory(
 	history, err := svcs.Analytics.CategoryHistory(r.Context(), req)
 	if err != nil {
 		logger.Error("computing category history", slog.Any("error", err))
-		view.ErrorMessage = "No se pudo calcular la evolución por categorías."
+		view.ErrorMessage = T(lang, "cat_chart.error")
 		return view
 	}
 
 	view.Available = true
 	view.CurrencyCode = history.BaseCurrencyCode
-	view.PeriodFromLabel = shortSpanishDate(history.PeriodFrom)
-	view.PeriodToLabel = shortSpanishDate(history.PeriodTo)
-	view.PrevFromLabel = shortSpanishDate(history.PreviousFrom)
-	view.PrevToLabel = shortSpanishDate(history.PreviousTo)
+	view.PeriodFromLabel = shortDate(lang, history.PeriodFrom)
+	view.PeriodToLabel = shortDate(lang, history.PeriodTo)
+	view.PrevFromLabel = shortDate(lang, history.PreviousFrom)
+	view.PrevToLabel = shortDate(lang, history.PreviousTo)
 	view.HasPrevious = history.HasPrevious
 	view.PeriodTotalFormatted = history.PeriodTotalFormatted
 	view.PeriodComplete = history.PeriodComplete
@@ -260,7 +261,7 @@ func loadCategoryHistory(
 	view.HasSelected = len(history.Series) > 0
 	view.ExplicitEmpty = params.ExplicitIDs && len(params.CategoryIDs) == 0
 
-	view.Chart = BuildCategoryHistoryChart(history)
+	view.Chart = BuildCategoryHistoryChartLang(history, lang)
 
 	// Build options: all categories with activity first (already sorted by
 	// total desc), followed by any active categories of this type with no
@@ -331,8 +332,8 @@ func loadCategoryHistory(
 			BaseCurrencyCode: history.BaseCurrencyCode,
 			AmountFormatted:  amount,
 			IsIncome:         isIncome,
-			From:             shortSpanishDate(fromTime),
-			To:               shortSpanishDate(toTime),
+			From:             shortDate(lang, fromTime),
+			To:               shortDate(lang, toTime),
 			SingleDay:        fromTime.Equal(toTime),
 			FormURL:          rateFormURL(m.CurrencyCode, history.BaseCurrencyCode, fromTime),
 			PairLabel:        base + "/" + quote,

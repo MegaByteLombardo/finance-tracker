@@ -369,7 +369,7 @@
           <li class="ledger-row ledger-row-has-link">
             <a href="{{ $url }}" class="ledger-row-link"
                hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
-               data-drilldown-trigger aria-label="Ver movimientos de {{ .CategoryName }}">
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
               <span class="ledger-name">{{ .CategoryName }}</span>
               <span class="ledger-figure amount-income">{{ formatAmount .AmountFormatted }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
             </a>

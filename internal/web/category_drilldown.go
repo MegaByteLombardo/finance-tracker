@@ -81,16 +81,21 @@ func handleCategoryTransactions(logger *slog.Logger, renderer *Renderer, svcs *S
 			return
 		}
 
+		lang := LangFromRequest(r)
 		title := drill.CategoryName
 		if title == "" {
-			title = "Categoría"
+			title = T(lang, "drilldown.category_fallback")
+		}
+		typeLabel := T(lang, "drilldown.type_expense")
+		if drill.IsIncome() {
+			typeLabel = T(lang, "drilldown.type_income")
 		}
 		activeNav := NavDashboard
 		if strings.HasPrefix(drill.ReturnTo, "/recap") {
 			activeNav = NavRecap
 		}
 		pageData := PageData{
-			Title:     title + " · " + drill.TypeLabel(),
+			Title:     title + " · " + typeLabel,
 			ActiveNav: activeNav,
 			Data:      drill,
 		}

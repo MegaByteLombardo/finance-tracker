@@ -96,15 +96,15 @@
 
     {{ if .CashFlow.IncomeCategories }}
     <div class="spending-head" style="margin-top: 12px;">
-      <span class="cashflow-label">Ingresos por categoría</span>
+      <span class="cashflow-label">{{ t "dashboard.income_by_category" }}</span>
     </div>
-    <ul class="spending-list" aria-label="Categorías de ingreso">
+    <ul class="spending-list" aria-label="{{ t "drilldown.income_cats_aria" }}">
       {{ range .CashFlow.IncomeCategories }}
       {{ $url := $.IncomeCategoryURL . }}
       <li class="spending-row spending-row-has-link">
         <a href="{{ $url }}" class="spending-row-link"
            hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
-           data-drilldown-trigger aria-label="Ver movimientos de {{ .CategoryName }}">
+           data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
           <div class="spending-row-top">
             <span class="spending-name">{{ .CategoryName }}</span>
             <span class="spending-amount is-income">{{ formatAmount .AmountFormatted }}<span class="spending-chevron" aria-hidden="true">&#8250;</span></span>

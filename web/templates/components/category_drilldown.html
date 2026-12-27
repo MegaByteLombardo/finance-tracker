@@ -3,10 +3,10 @@
   <header class="drilldown-head">
     <div class="drilldown-head-main">
       <div class="drilldown-badges">
-        <span class="badge {{ if .IsIncome }}badge-income{{ else }}badge-expense{{ end }}">{{ .TypeLabel }}</span>
-        {{ if .ShowingPrev }}<span class="badge badge-neutral">Período anterior</span>{{ end }}
+        <span class="badge {{ if .IsIncome }}badge-income{{ else }}badge-expense{{ end }}">{{ if .IsIncome }}{{ t "drilldown.type_income" }}{{ else }}{{ t "drilldown.type_expense" }}{{ end }}</span>
+        {{ if .ShowingPrev }}<span class="badge badge-neutral">{{ t "drilldown.prev_period" }}</span>{{ end }}
       </div>
-      <h2 id="drilldown-title" class="drilldown-title">{{ if .CategoryName }}{{ .CategoryName }}{{ else }}Categoría{{ end }}</h2>
+      <h2 id="drilldown-title" class="drilldown-title">{{ if .CategoryName }}{{ .CategoryName }}{{ else }}{{ t "drilldown.category_fallback" }}{{ end }}</h2>
       <p class="drilldown-range">
         {{ spanishDate .From }} &rarr; {{ spanishDate .To }}
       </p>
@@ -14,36 +14,36 @@
   </header>
 
   {{ if .HasPrevious }}
-  <nav class="drilldown-tabs" aria-label="Seleccionar período">
+  <nav class="drilldown-tabs" aria-label="{{ t "drilldown.select_period" }}">
     <a href="{{ .CurrentURL }}"
        class="dash-period{{ if not .ShowingPrev }} is-active{{ end }}"
        {{ if not .ShowingPrev }}aria-current="true"{{ end }}
        hx-get="{{ .CurrentURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
-      Actual ({{ spanishDate .CurrentFrom }} &rarr; {{ spanishDate .CurrentTo }})
+      {{ tf "drilldown.current_tab" (spanishDate .CurrentFrom) (spanishDate .CurrentTo) }}
     </a>
     <a href="{{ .PreviousURL }}"
        class="dash-period{{ if .ShowingPrev }} is-active{{ end }}"
        {{ if .ShowingPrev }}aria-current="true"{{ end }}
        hx-get="{{ .PreviousURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
-      Anterior ({{ spanishDate .PreviousFrom }} &rarr; {{ spanishDate .PreviousTo }})
+      {{ tf "drilldown.previous_tab" (spanishDate .PreviousFrom) (spanishDate .PreviousTo) }}
     </a>
   </nav>
   {{ end }}
 
   <dl class="drilldown-summary">
     <div class="lcd drilldown-kpi">
-      <dt>Movimientos</dt>
+      <dt>{{ t "drilldown.movements" }}</dt>
       <dd><span class="lcd-value" data-fit>{{ .Count }}</span></dd>
     </div>
     <div class="lcd drilldown-kpi">
-      <dt>Total valorado{{ if not .Complete }} (parcial){{ end }}</dt>
+      <dt>{{ if not .Complete }}{{ t "drilldown.total_partial" }}{{ else }}{{ t "drilldown.total_valued" }}{{ end }}</dt>
       <dd>
         <span class="lcd-value {{ if .IsIncome }}amount-income{{ else }}amount-expense{{ end }}" data-fit>{{ formatAmount .TotalFormatted }}<span class="lcd-unit">{{ .BaseCurrencyCode }}</span></span>
       </dd>
     </div>
     {{ if .UnvaluedCount }}
     <div class="lcd drilldown-kpi drilldown-kpi-warn">
-      <dt>Sin tasa</dt>
+      <dt>{{ t "drilldown.no_rate" }}</dt>
       <dd><span class="lcd-value" data-fit>{{ .UnvaluedCount }}</span></dd>
     </div>
     {{ end }}
@@ -52,9 +52,9 @@
   {{ if .UnvaluedCount }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>Total parcial:</strong>
-      {{ .UnvaluedCount }} {{ if eq .UnvaluedCount 1 }}movimiento no tiene{{ else }}movimientos no tienen{{ end }} tasa de cambio en su fecha y no se {{ if eq .UnvaluedCount 1 }}incluye{{ else }}incluyen{{ end }} en el total valorado.
-      <a href="/settings/exchange-rates" style="margin-left: 6px; font-weight: 600; text-decoration: underline;">Agregar tasa &rarr;</a>
+      <strong>{{ t "drilldown.partial_alert" }}</strong>
+      {{ if eq .UnvaluedCount 1 }}{{ t "drilldown.partial_one" }}{{ else }}{{ tf "drilldown.partial_many" .UnvaluedCount }}{{ end }}
+      <a href="/settings/exchange-rates" style="margin-left: 6px; font-weight: 600; text-decoration: underline;">{{ t "dashboard.add_rate" }} &rarr;</a>
     </div>
   </div>
   {{ end }}
@@ -64,13 +64,13 @@
     <table class="data-table drilldown-table">
       <thead>
         <tr>
-          <th>Fecha</th>
-          <th>Descripción</th>
-          <th>Cuenta</th>
-          <th>Método</th>
-          <th class="cell-right">Monto</th>
-          <th class="cell-right">En {{ .BaseCurrencyCode }}</th>
-          <th class="cell-right">Acción</th>
+          <th>{{ t "drilldown.col_date" }}</th>
+          <th>{{ t "drilldown.col_desc" }}</th>
+          <th>{{ t "drilldown.col_account" }}</th>
+          <th>{{ t "drilldown.col_method" }}</th>
+          <th class="cell-right">{{ t "drilldown.col_amount" }}</th>
+          <th class="cell-right">{{ tf "drilldown.col_in_base" .BaseCurrencyCode }}</th>
+          <th class="cell-right">{{ t "drilldown.col_action" }}</th>
         </tr>
       </thead>
       <tbody>
@@ -79,16 +79,16 @@
           <td class="cell-mono drilldown-cell-date">{{ formatDate .Date }}</td>
           <td>
             <div class="drilldown-desc">
-              {{ if .Description }}{{ derefString .Description }}{{ else }}<span class="text-muted" style="font-style: italic; font-weight: 500;">Sin descripción</span>{{ end }}
+              {{ if .Description }}{{ derefString .Description }}{{ else }}<span class="text-muted" style="font-style: italic; font-weight: 500;">{{ t "drilldown.no_desc" }}</span>{{ end }}
             </div>
             <div class="drilldown-meta">
               {{ if .IsRefund }}
-                <span class="badge badge-income">Devolución</span>
-                <span class="drilldown-note-inline">reduce gasto</span>
+                <span class="badge badge-income">{{ t "drilldown.badge_refund" }}</span>
+                <span class="drilldown-note-inline">{{ t "drilldown.reduces_spending" }}</span>
               {{ else if .IsIncome }}
-                <span class="badge badge-income">Ingreso</span>
+                <span class="badge badge-income">{{ t "drilldown.badge_income" }}</span>
               {{ else }}
-                <span class="badge badge-expense">Gasto</span>
+                <span class="badge badge-expense">{{ t "drilldown.badge_expense" }}</span>
               {{ end }}
               {{ if $.Other }}<span class="drilldown-cat-tag">{{ .CategoryName }}</span>{{ end }}
             </div>
@@ -102,11 +102,11 @@
             {{ if .Valued }}
               <span class="{{ if .IsRefund }}amount-income{{ end }}">{{ .BaseAmountDisplay }} {{ $.BaseCurrencyCode }}</span>
             {{ else }}
-              <span class="badge badge-warning">sin tasa</span>
+              <span class="badge badge-warning">{{ t "drilldown.no_rate_badge" }}</span>
             {{ end }}
           </td>
           <td class="cell-right">
-            <a href="{{ .EditURL $.ReturnTo }}" class="btn btn-sm btn-secondary">Editar</a>
+            <a href="{{ .EditURL $.ReturnTo }}" class="btn btn-sm btn-secondary">{{ t "drilldown.edit" }}</a>
           </td>
         </tr>
         {{ end }}
@@ -115,11 +115,11 @@
   </div>
   {{ else }}
   <div class="drilldown-empty">
-    <p class="text-muted">No hay movimientos de esta categoría en el período seleccionado.</p>
+    <p class="text-muted">{{ t "drilldown.empty" }}</p>
     {{ if and .HasPrevious (not .ShowingPrev) }}
     <p style="margin-top: var(--space-2);">
       <a href="{{ .PreviousURL }}" class="btn btn-sm btn-secondary" hx-get="{{ .PreviousURL }}" hx-target="#drilldown-root" hx-swap="innerHTML">
-        Ver período anterior ({{ spanishDate .PreviousFrom }} &rarr; {{ spanishDate .PreviousTo }})
+        {{ tf "drilldown.view_previous" (spanishDate .PreviousFrom) (spanishDate .PreviousTo) }}
       </a>
     </p>
     {{ end }}
@@ -127,9 +127,8 @@
   {{ end }}
 
   <p class="drilldown-footnote text-muted">
-    {{ if .IsExpense }}Incluye gastos y devoluciones (las devoluciones restan del gasto neto). {{ end }}
-    Solo movimientos {{ if .IsIncome }}INCOME{{ else }}EXPENSE y REFUND{{ end }}: las transferencias, cambios de divisa, saldos iniciales y ajustes de índice quedan excluidos.
-    Cada movimiento se valora con la tasa de referencia de su propia fecha.
+    {{ if .IsExpense }}{{ t "drilldown.footnote_refunds" }}{{ end }}
+    {{ if .IsIncome }}{{ t "drilldown.footnote_income" }}{{ else }}{{ t "drilldown.footnote_expense" }}{{ end }}
   </p>
 </div>
 {{ end }}
@@ -137,7 +136,7 @@
 {{ define "category_drilldown_modal" }}
 <div class="drilldown-backdrop" data-drilldown-backdrop>
   <div class="drilldown-dialog card" role="dialog" aria-modal="true" aria-labelledby="drilldown-title" tabindex="-1">
-    <button type="button" class="drilldown-close btn btn-sm btn-secondary" data-drilldown-close aria-label="Cerrar detalle">&times;</button>
+    <button type="button" class="drilldown-close btn btn-sm btn-secondary" data-drilldown-close aria-label="{{ t "drilldown.close_aria" }}">&times;</button>
     {{ template "category_drilldown_body" . }}
   </div>
 </div>

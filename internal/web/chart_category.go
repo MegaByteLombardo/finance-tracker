@@ -72,6 +72,10 @@ type CategoryChartDayValue struct {
 // BuildCategoryHistoryChart lays out all selected categories onto a single
 // shared Y-axis starting at zero.
 func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
+	return BuildCategoryHistoryChartLang(history, DefaultLang)
+}
+
+func BuildCategoryHistoryChartLang(history CategoryHistory, lang Lang) CategoryChartView {
 	view := CategoryChartView{
 		Width:   chartWidth,
 		Height:  chartHeight,
@@ -96,8 +100,8 @@ func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
 		return view
 	}
 
-	view.StartLabel = shortSpanishDate(dates[0])
-	view.EndLabel = shortSpanishDate(dates[numDays-1])
+	view.StartLabel = shortDate(lang, dates[0])
+	view.EndLabel = shortDate(lang, dates[numDays-1])
 
 	var (
 		minMinor, maxMinor int64
@@ -126,7 +130,7 @@ func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
 		}
 		return i * chartWidth / (numDays - 1)
 	}
-	view.XTicks, view.DayTicks = xAxisDates(dates, x)
+	view.XTicks, view.DayTicks = xAxisDatesLang(dates, x, lang)
 
 	if !found {
 		return view
@@ -157,7 +161,7 @@ func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
 	for i := 0; i < numDays; i++ {
 		view.Days[i] = CategoryChartDay{
 			X:     x(i),
-			Date:  shortSpanishDate(dates[i]),
+			Date:  shortDate(lang, dates[i]),
 			Items: make([]CategoryChartDayValue, 0, len(history.Series)),
 		}
 	}
@@ -198,11 +202,11 @@ func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
 				item.Value = formatAmountString(pt.AmountFormatted) + " " + history.BaseCurrencyCode
 				switch {
 				case s.HasPeak && i == s.PeakDayIndex:
-					item.Tag = "PICO"
+					item.Tag = T(lang, "cat_chart.tag_peak")
 				case s.HasMaxDrop && i == s.MaxDrop.DayIndex:
-					item.Tag = "BAJADA"
+					item.Tag = T(lang, "cat_chart.tag_drop")
 				case s.HasLow && i == s.LowDayIndex:
-					item.Tag = "MÍN"
+					item.Tag = T(lang, "cat_chart.tag_low")
 				}
 			} else {
 				flush()
@@ -223,20 +227,20 @@ func BuildCategoryHistoryChart(history CategoryHistory) CategoryChartView {
 				Y:            my,
 				LeftPercent:  percent(mx, chartWidth),
 				TopPercent:   percent(my, chartHeight),
-				Label:        s.CategoryName + " · Pico: " + formatAmountString(s.PeakFormatted) + " " + history.BaseCurrencyCode + " (" + shortSpanishDate(s.PeakDate) + ")",
+				Label:        s.CategoryName + " · " + T(lang, "cat_chart.marker_peak") + ": " + formatAmountString(s.PeakFormatted) + " " + history.BaseCurrencyCode + " (" + shortDate(lang, s.PeakDate) + ")",
 			})
 		}
 		if dropIdx >= 0 && dropIdx < len(s.Points) && s.Points[dropIdx].Complete && (!s.HasPeak || dropIdx != s.PeakDayIndex) {
 			pt := s.Points[dropIdx]
 			mx := x(dropIdx)
 			my := y(pt.AmountMinor)
-			label := s.CategoryName + " · Mín: " + formatAmountString(pt.AmountFormatted) + " " + history.BaseCurrencyCode + " (" + shortSpanishDate(pt.Date) + ")"
+			label := s.CategoryName + " · " + T(lang, "cat_chart.marker_low") + ": " + formatAmountString(pt.AmountFormatted) + " " + history.BaseCurrencyCode + " (" + shortDate(lang, pt.Date) + ")"
 			if s.HasMaxDrop && dropIdx == s.MaxDrop.DayIndex {
-				label = s.CategoryName + " · Mayor bajada: " + formatAmountString(s.MaxDrop.DeltaFormatted) + " " + history.BaseCurrencyCode
+				label = s.CategoryName + " · " + T(lang, "cat_chart.marker_max_drop") + ": " + formatAmountString(s.MaxDrop.DeltaFormatted) + " " + history.BaseCurrencyCode
 				if s.MaxDrop.Percent.Defined {
 					label += " (" + s.MaxDrop.Percent.Formatted + "%)"
 				}
-				label += " (" + shortSpanishDate(s.MaxDrop.Date) + ")"
+				label += " (" + shortDate(lang, s.MaxDrop.Date) + ")"
 			}
 			view.Markers = append(view.Markers, CategoryChartMarker{
 				CategoryName: s.CategoryName,

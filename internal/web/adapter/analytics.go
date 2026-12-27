@@ -281,7 +281,6 @@ func toWebRecapCategories(lines []analytics.CategoryChange) []web.RecapCategory 
 	return out
 }
 
-<<<<<<< HEAD
 func (a *analyticsAdapter) CategoryHistory(ctx context.Context, req web.CategoryHistoryRequest) (web.CategoryHistory, error) {
 	parsed, ok := analytics.ParsePreset(string(req.Preset))
 	if !ok {
@@ -422,7 +421,7 @@ func (a *analyticsAdapter) CategoryHistory(ctx context.Context, req web.Category
 			ExpenseTo:        m.ExpenseTo,
 		})
 	}
-	return out
+	return out, nil
 }
 
 func toWebCategoryStep(s analytics.CategoryStep) web.CategoryStep {
