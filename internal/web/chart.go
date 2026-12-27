@@ -364,10 +364,17 @@ func segmentFor(run []int, points []NetWorthPoint, x func(int) int, y func(int64
 //	up to 400 days  every 1st        "oct", with the year in January
 //	longer          every quarter    "oct 26"
 func xAxis(points []NetWorthPoint, x func(int) int) ([]ChartXTick, string) {
-	n := len(points)
-	var ticks []ChartXTick
+	dates := make([]time.Time, len(points))
 	for i, p := range points {
-		d := p.Date
+		dates[i] = p.Date
+	}
+	return xAxisDates(dates, x)
+}
+
+func xAxisDates(dates []time.Time, x func(int) int) ([]ChartXTick, string) {
+	n := len(dates)
+	var ticks []ChartXTick
+	for i, d := range dates {
 		var label, sub string
 		switch {
 		case n <= 8:
@@ -410,7 +417,7 @@ func xAxis(points []NetWorthPoint, x func(int) int) ([]ChartXTick, string) {
 		return ticks, ""
 	}
 	var marks strings.Builder
-	for i := range points {
+	for i := range dates {
 		if i > 0 {
 			marks.WriteByte(' ')
 		}

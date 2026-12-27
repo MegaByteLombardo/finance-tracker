@@ -19,10 +19,11 @@ type FakeAnalytics struct {
 
 	services *FakeServices
 
-	dashboard     *DashboardAnalytics
-	monthCashFlow *CashFlow
-	recap         *Recap
-	err           error
+	dashboard       *DashboardAnalytics
+	monthCashFlow   *CashFlow
+	recap           *Recap
+	categoryHistory *CategoryHistory
+	err             error
 
 	// Requested records the presets asked for, so a test can check what a
 	// handler passed through.
@@ -30,6 +31,9 @@ type FakeAnalytics struct {
 
 	// RecapRequests records the recaps asked for.
 	RecapRequests []RecapRequest
+
+	// CategoryHistoryRequests records category history calls.
+	CategoryHistoryRequests []CategoryHistoryRequest
 }
 
 // Set makes Dashboard return this value, with the requested preset filled in.
@@ -209,6 +213,52 @@ func (f *FakeAnalytics) Recap(_ context.Context, req RecapRequest) (Recap, error
 		ExpenseChange:                Change{Reason: ChangeReasonNoPreviousPeriod},
 		ExpenseDailyAverageFormatted: "0.00", PreviousExpenseDailyAverageFormatted: "0.00",
 		ExpenseDailyAverageChange: Change{Reason: ChangeReasonNoPreviousPeriod},
+	}, nil
+}
+
+// SetCategoryHistory makes CategoryHistory return this value.
+func (f *FakeAnalytics) SetCategoryHistory(h CategoryHistory) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.categoryHistory = &h
+}
+
+func (f *FakeAnalytics) CategoryHistory(_ context.Context, req CategoryHistoryRequest) (CategoryHistory, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.CategoryHistoryRequests = append(f.CategoryHistoryRequests, req)
+	if f.err != nil {
+		return CategoryHistory{}, f.err
+	}
+	if f.categoryHistory != nil {
+		out := *f.categoryHistory
+		out.Preset = req.Preset
+		if req.Type != "" {
+			out.Type = req.Type
+		}
+		return out, nil
+	}
+	today := time.Now().In(economicLocation)
+	to := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	days := map[DashboardPreset]int{
+		DashboardPreset7D: 7, DashboardPreset30D: 30, DashboardPreset90D: 90, DashboardPreset1Y: 365,
+	}[req.Preset]
+	if days == 0 {
+		days = 1
+	}
+	from := to.AddDate(0, 0, -(days - 1))
+	t := req.Type
+	if t == "" {
+		t = CategoryTypeExpense
+	}
+	return CategoryHistory{
+		Preset: req.Preset, Type: t, Today: to,
+		PeriodFrom: from, PeriodTo: to, HasPrevious: req.Preset != DashboardPresetAll,
+		BaseCurrencyCode: "USD", BaseMinorUnit: 2,
+		PeriodTotalFormatted: "0.00", PreviousPeriodTotalFormatted: "0.00",
+		SelectedTotalFormatted: "0.00", SelectedPreviousTotalFormatted: "0.00",
+		PeriodComplete: true, PreviousPeriodComplete: true, SelectedComplete: true,
+		SelectedChange: Change{Defined: true, AmountFormatted: "0.00"},
 	}, nil
 }
 

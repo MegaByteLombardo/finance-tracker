@@ -63,6 +63,10 @@ type DashboardView struct {
 	// so moving the chart does not change the figures around it.
 	History NetWorthHistoryView
 
+	// CategoryHistory is the multi-category evolution chart card with its own
+	// ?cat_ids=, ?cat_chart= and ?cat_type= query parameters.
+	CategoryHistory CategoryHistoryView
+
 	// Periods is the selector, with the active preset marked.
 	Periods []PeriodOption
 
@@ -83,12 +87,17 @@ type PeriodOption struct {
 // periodOptions builds the page's period selector. chart is the ?chart= the
 // page was opened with, kept on every link so changing the period does not
 // reset a chart the user moved; empty when it was not given.
-func periodOptions(path string, active DashboardPreset, chart string) []PeriodOption {
+func periodOptions(path string, active DashboardPreset, chart string, extra ...string) []PeriodOption {
 	options := make([]PeriodOption, 0, len(DashboardPresets()))
 	for _, preset := range DashboardPresets() {
 		url := path + "?period=" + string(preset)
 		if chart != "" {
 			url += "&chart=" + chart
+		}
+		for _, q := range extra {
+			if q != "" {
+				url += "&" + q
+			}
 		}
 		options = append(options, PeriodOption{
 			Preset: preset,
@@ -102,13 +111,19 @@ func periodOptions(path string, active DashboardPreset, chart string) []PeriodOp
 
 // chartOptions builds the chart card's own selector. Each link keeps the
 // page's period and changes only ?chart=.
-func chartOptions(path string, period, active DashboardPreset) []PeriodOption {
+func chartOptions(path string, period, active DashboardPreset, extra ...string) []PeriodOption {
 	options := make([]PeriodOption, 0, len(DashboardPresets()))
 	for _, preset := range DashboardPresets() {
+		url := path + "?period=" + string(period) + "&chart=" + string(preset)
+		for _, q := range extra {
+			if q != "" {
+				url += "&" + q
+			}
+		}
 		options = append(options, PeriodOption{
 			Preset: preset,
 			Label:  preset.Label(),
-			URL:    path + "?period=" + string(period) + "&chart=" + string(preset),
+			URL:    url,
 			Active: preset == active,
 		})
 	}
@@ -168,8 +183,8 @@ func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHis
 // period, the dashboard already computed is reused; otherwise the chart's
 // period is computed on its own, and a failure there costs only the card.
 func loadHistory(r *http.Request, logger *slog.Logger, svcs *Services, path string,
-	dash DashboardAnalytics, period, chart DashboardPreset) NetWorthHistoryView {
-	periods := chartOptions(path, period, chart)
+	dash DashboardAnalytics, period, chart DashboardPreset, extra ...string) NetWorthHistoryView {
+	periods := chartOptions(path, period, chart, extra...)
 	if chart == period {
 		return newHistoryView(dash, periods)
 	}
