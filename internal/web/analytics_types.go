@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,6 +34,208 @@ type AnalyticsService interface {
 	// before it (docs/m6.5-contract.md). An unknown granularity is
 	// ErrInvalidInput; a handler normalises the query with ParseRecapRequest.
 	Recap(ctx context.Context, req RecapRequest) (Recap, error)
+
+	// CategoryHistory computes the daily evolution of multiple categories over
+	// a preset, with peaks, drops, period-over-period change and comparisons.
+	CategoryHistory(ctx context.Context, req CategoryHistoryRequest) (CategoryHistory, error)
+
+	// CategoryTransactions returns the exact transactions behind one category's
+	// cash-flow figure (or "Otras categorías") over a period, valued at each
+	// transaction's own effective date.
+	CategoryTransactions(ctx context.Context, req CategoryDrilldownRequest) (CategoryDrilldown, error)
+}
+
+// CategoryDrilldownRequest selects the transactions to inspect in a drill-down.
+type CategoryDrilldownRequest struct {
+	CategoryID int64
+	Other      bool
+	ExcludeIDs []int64
+	FlowType   TransactionType // INCOME or EXPENSE
+	From       time.Time
+	To         time.Time
+}
+
+// CategoryDrilldownItem is one INCOME, EXPENSE, or REFUND row inside a
+// category drill-down.
+type CategoryDrilldownItem struct {
+	TransactionID     int64
+	Type              TransactionType
+	Date              time.Time
+	Description       *string
+	CategoryID        int64
+	CategoryName      string
+	AccountID         int64
+	AccountName       string
+	PaymentMethodName *string
+
+	CurrencyCode    string
+	AmountMinor     int64
+	AmountFormatted string
+
+	BaseMinor     int64
+	BaseFormatted string
+	Valued        bool
+}
+
+// IsRefund reports a REFUND row, which reduces spending (TD-090).
+func (i CategoryDrilldownItem) IsRefund() bool { return i.Type == TransactionTypeRefund }
+
+// IsIncome reports an INCOME row.
+func (i CategoryDrilldownItem) IsIncome() bool { return i.Type == TransactionTypeIncome }
+
+// OriginalAmountDisplay returns the signed original amount string.
+func (i CategoryDrilldownItem) OriginalAmountDisplay() string {
+	formatted := formatAmountString(i.AmountFormatted)
+	if (i.Type == TransactionTypeIncome || i.Type == TransactionTypeRefund) && !strings.HasPrefix(formatted, "+") {
+		return "+" + formatted
+	}
+	return formatted
+}
+
+// BaseAmountDisplay returns the formatted base-currency contribution, with a
+// leading "-" when a refund reduces spending.
+func (i CategoryDrilldownItem) BaseAmountDisplay() string {
+	if !i.Valued {
+		return ""
+	}
+	return formatAmountString(i.BaseFormatted)
+}
+
+// EditURL links to the transaction's dedicated edit form with return_to set.
+func (i CategoryDrilldownItem) EditURL(returnTo string) string {
+	id := strconv.FormatInt(i.TransactionID, 10)
+	base := "/transactions/" + id + "/edit"
+	if i.Type == TransactionTypeRefund {
+		base = "/refunds/" + id + "/edit"
+	}
+	if returnTo == "" {
+		return base
+	}
+	q := url.Values{}
+	q.Set("return_to", returnTo)
+	return base + "?" + q.Encode()
+}
+
+// CategoryDrilldown is the presentation model for the category transaction
+// drill-down modal and full-page fallback.
+type CategoryDrilldown struct {
+	CategoryID       int64
+	CategoryName     string
+	FlowType         TransactionType // INCOME or EXPENSE
+	Other            bool
+	From             time.Time
+	To               time.Time
+	BaseCurrencyCode string
+
+	Transactions   []CategoryDrilldownItem
+	Count          int
+	UnvaluedCount  int
+	Complete       bool
+	TotalMinor     int64
+	TotalFormatted string
+
+	// Navigation & context for the view.
+	HasPrevious  bool
+	CurrentFrom  time.Time
+	CurrentTo    time.Time
+	PreviousFrom time.Time
+	PreviousTo   time.Time
+	ShowingPrev  bool
+	CurrentURL   string
+	PreviousURL  string
+	ReturnTo     string
+	Navigation   MobileNavView
+}
+
+// TypeLabel returns the Spanish badge label for the drill-down's flow type.
+func (d CategoryDrilldown) TypeLabel() string {
+	if d.FlowType == TransactionTypeIncome {
+		return "Ingresos"
+	}
+	return "Egresos"
+}
+
+// IsIncome reports an income category drill-down.
+func (d CategoryDrilldown) IsIncome() bool { return d.FlowType == TransactionTypeIncome }
+
+// IsExpense reports an expense category drill-down.
+func (d CategoryDrilldown) IsExpense() bool { return d.FlowType == TransactionTypeExpense }
+
+// CategoryDrilldownURL builds the drill-down URL for one category.
+func CategoryDrilldownURL(
+	categoryID int64, flowType TransactionType,
+	from, to, prevFrom, prevTo time.Time,
+	returnTo string,
+) string {
+	q := url.Values{}
+	q.Set("category_id", strconv.FormatInt(categoryID, 10))
+	q.Set("type", string(flowType))
+	q.Set("from", from.Format(time.DateOnly))
+	q.Set("to", to.Format(time.DateOnly))
+	if !prevFrom.IsZero() && !prevTo.IsZero() {
+		q.Set("prev_from", prevFrom.Format(time.DateOnly))
+		q.Set("prev_to", prevTo.Format(time.DateOnly))
+	}
+	if returnTo != "" {
+		q.Set("return_to", returnTo)
+	}
+	return "/analytics/category-transactions?" + q.Encode()
+}
+
+// OtherCategoryDrilldownURL builds the drill-down URL for the "Otras categorías"
+// aggregate row, excluding the named top categories.
+func OtherCategoryDrilldownURL(
+	excludeIDs []int64, flowType TransactionType,
+	from, to time.Time,
+	returnTo string,
+) string {
+	q := url.Values{}
+	q.Set("other", "1")
+	if len(excludeIDs) > 0 {
+		parts := make([]string, len(excludeIDs))
+		for i, id := range excludeIDs {
+			parts[i] = strconv.FormatInt(id, 10)
+		}
+		q.Set("exclude", strings.Join(parts, ","))
+	}
+	q.Set("type", string(flowType))
+	q.Set("from", from.Format(time.DateOnly))
+	q.Set("to", to.Format(time.DateOnly))
+	if returnTo != "" {
+		q.Set("return_to", returnTo)
+	}
+	return "/analytics/category-transactions?" + q.Encode()
+}
+
+// DashboardReturnURL returns the dashboard URL preserving its active period.
+func (d DashboardAnalytics) DashboardReturnURL(basePath string) string {
+	if d.Preset == "" {
+		return basePath
+	}
+	return basePath + "?period=" + string(d.Preset)
+}
+
+// IncomeCategoryURL builds the drill-down URL for a dashboard income category.
+func (d DashboardAnalytics) IncomeCategoryURL(cat CategoryAmount, basePath string) string {
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeIncome,
+		d.PeriodFrom, d.PeriodTo, time.Time{}, time.Time{}, d.DashboardReturnURL(basePath))
+}
+
+// ExpenseCategoryURL builds the drill-down URL for a dashboard expense category
+// (including the "Otras categorías" aggregate row).
+func (d DashboardAnalytics) ExpenseCategoryURL(cat CategoryComparison, basePath string) string {
+	ret := d.DashboardReturnURL(basePath)
+	if cat.Other {
+		var exclude []int64
+		for _, c := range d.Spending.Categories {
+			if !c.Other && c.CategoryID > 0 {
+				exclude = append(exclude, c.CategoryID)
+			}
+		}
+		return OtherCategoryDrilldownURL(exclude, TransactionTypeExpense, d.PeriodFrom, d.PeriodTo, ret)
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeExpense,
+		d.PeriodFrom, d.PeriodTo, time.Time{}, time.Time{}, ret)
 }
 
 // DashboardPreset names a dashboard period.
@@ -156,6 +359,8 @@ type NetWorthAccount struct {
 	AccountID   int64
 	AccountName string
 	AccountType string
+	// Nature is ASSET or LIABILITY, derived by the backend from the type.
+	Nature      string
 	Institution *string
 	IsActive    bool
 
@@ -174,6 +379,9 @@ type NetWorthAccount struct {
 
 	Share Ratio
 }
+
+// IsLiability reports an account whose balance is money owed.
+func (a NetWorthAccount) IsLiability() bool { return a.Nature == "LIABILITY" }
 
 // ArchivedWithBalance reports the case a screen warns about: an archived account
 // still holding money, which is counted in the net worth (TD-064).
@@ -415,4 +623,126 @@ type DashboardAnalytics struct {
 	PreviousCashFlow CashFlow
 
 	Spending Spending
+}
+
+// CategoryHistoryRequest selects what the dashboard's category evolution card
+// computes.
+type CategoryHistoryRequest struct {
+	Preset      DashboardPreset
+	Type        CategoryType // CategoryTypeExpense or CategoryTypeIncome
+	CategoryIDs []int64
+	ExplicitIDs bool
+}
+
+// CategoryDayPoint is one category's value on a single day, in the base
+// currency.
+type CategoryDayPoint struct {
+	Date            time.Time
+	AmountMinor     int64
+	AmountFormatted string
+	Complete        bool
+	HasActivity     bool
+	Count           int
+}
+
+// CategoryStep is a day-over-day rise or drop between two consecutive complete
+// days.
+type CategoryStep struct {
+	DayIndex       int
+	Date           time.Time
+	FromDate       time.Time
+	FromMinor      int64
+	ToMinor        int64
+	DeltaMinor     int64
+	DeltaFormatted string
+	Percent        Ratio
+}
+
+// CategorySeries is one checked category's daily line, peak/drop stats, and
+// comparison against the previous period.
+type CategorySeries struct {
+	CategoryID   int64
+	CategoryName string
+	ColorIndex   int
+
+	Points []CategoryDayPoint
+
+	TotalMinor             int64
+	TotalFormatted         string
+	PreviousTotalMinor     int64
+	PreviousTotalFormatted string
+	Change                 Change
+	Share                  Ratio
+	Count                  int
+	Complete               bool
+	PreviousComplete       bool
+	IncompleteDays         int
+	Missing                []MissingFlow
+
+	HasPeak       bool
+	PeakDayIndex  int
+	PeakDate      time.Time
+	PeakMinor     int64
+	PeakFormatted string
+
+	HasLow           bool
+	LowDayIndex      int
+	LowDate          time.Time
+	LowMinor         int64
+	LowFormatted     string
+	PeakToLowPercent Ratio
+
+	HasMaxRise bool
+	MaxRise    CategoryStep
+
+	HasMaxDrop bool
+	MaxDrop    CategoryStep
+}
+
+// CategorySummary is one selectable category in the card's checkbox list.
+type CategorySummary struct {
+	CategoryID        int64
+	CategoryName      string
+	TotalMinor        int64
+	TotalFormatted    string
+	PreviousMinor     int64
+	PreviousFormatted string
+	Selected          bool
+	ColorIndex        int
+	HasMissing        bool
+}
+
+// CategoryHistory is the computed data for the dashboard's category evolution
+// card.
+type CategoryHistory struct {
+	Preset           DashboardPreset
+	Type             CategoryType
+	Today            time.Time
+	PeriodFrom       time.Time
+	PeriodTo         time.Time
+	PreviousFrom     time.Time
+	PreviousTo       time.Time
+	HasPrevious      bool
+	BaseCurrencyCode string
+	BaseMinorUnit    int
+
+	PeriodTotalMinor             int64
+	PeriodTotalFormatted         string
+	PreviousPeriodTotalMinor     int64
+	PreviousPeriodTotalFormatted string
+	PeriodComplete               bool
+	PreviousPeriodComplete       bool
+
+	SelectedTotalMinor             int64
+	SelectedTotalFormatted         string
+	SelectedPreviousTotalMinor     int64
+	SelectedPreviousTotalFormatted string
+	SelectedChange                 Change
+	SelectedShare                  Ratio
+	SelectedComplete               bool
+
+	Categories     []CategorySummary
+	Series         []CategorySeries
+	IncompleteDays int
+	Missing        []MissingFlow
 }

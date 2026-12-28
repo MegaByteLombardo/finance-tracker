@@ -1,15 +1,15 @@
 {{ define "currency_balances" }}
 <section class="mobile-section balances-section" aria-labelledby="balances-heading">
   <div class="section-top-bar">
-    <h2 id="balances-heading" class="section-title">Balances</h2>
-    <a href="{{ .ViewAccountsURL }}" class="section-link" aria-label="Ver todas las cuentas">
-      <span>Ver cuentas</span>
+    <h2 id="balances-heading" class="section-title">{{ t "mobile.balances" }}</h2>
+    <a href="{{ .ViewAccountsURL }}" class="section-link" aria-label="{{ t "mobile.all_accounts_aria" }}">
+      <span>{{ t "mobile.view_accounts" }}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="9 18 15 12 9 6"></polyline>
       </svg>
     </a>
   </div>
-  <div class="balances-container" role="list" aria-label="Lista de balances por moneda">
+  <div class="balances-container" role="list" aria-label="{{ t "mobile.balances" }}">
     {{ range .Currencies }}
     <div class="currency-row" role="listitem">
       <div class="currency-badge-wrap">

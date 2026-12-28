@@ -1,0 +1,81 @@
+{{ define "savings_impact" }}
+{{ if and .Impact.Applies .Impact.HasReservations }}
+<div class="savings-impact">
+  <input type="hidden" name="savings_key" value="{{ .Key }}">
+  <p class="savings-impact-head">
+    {{ .Impact.AccountName }}: <strong>{{ formatAmount .Impact.FreeFormatted }} {{ t "savings.impact_free" }}</strong>
+    · {{ formatAmount .Impact.ReservedFormatted }} {{ t "savings.impact_reserved_of" }} {{ formatAmount .Impact.BalanceFormatted }}
+  </p>
+  {{ if eq .Mode "payment" }}
+    {{ if .Impact.HasShortfall }}
+    <div class="alert alert-warning" role="alert">
+      <div>{{ t "savings.impact_pay_short_pre" }} <strong>{{ formatAmount .Impact.ShortfallFormatted }} USD</strong>{{ t "savings.impact_pay_short_post" }}</div>
+    </div>
+    {{ end }}
+    <details class="savings-impact-plan" {{ if .Impact.HasShortfall }}open{{ end }}>
+      <summary>{{ t "savings.impact_pay_summary" }}</summary>
+      <div class="savings-impact-purpose">
+        <label><input type="radio" name="savings_purpose" value="goal" {{ if not .Impact.HasShortfall }}checked{{ end }}> {{ t "savings.impact_pay_goal" }}</label>
+        <label><input type="radio" name="savings_purpose" value="cover" {{ if .Impact.HasShortfall }}checked{{ end }}> {{ t "savings.impact_pay_cover" }}</label>
+      </div>
+      <div class="savings-lines">
+        {{ range .Impact.Slices }}
+        <label class="savings-line">
+          <span>{{ if .GoalID }}{{ .GoalName }}{{ else }}{{ t "savings.unassigned" }}{{ end }} <span class="text-muted">· {{ formatAmount .ReservedFormatted }} {{ t "savings.reserved_suffix" }}</span></span>
+          <input type="hidden" name="use_goal" value="{{ with .GoalID }}{{ . }}{{ end }}">
+          <input type="text" name="use_amount" class="form-control" inputmode="decimal" placeholder="0.00" aria-label="{{ t "savings.impact_tr_use_aria" }}">
+        </label>
+        {{ end }}
+      </div>
+      <input type="text" name="savings_reason" class="form-control" maxlength="255"
+             placeholder="{{ t "savings.impact_reason_ph" }}" aria-label="{{ t "common.reason" }}">
+      <p class="form-help">{{ t "savings.impact_pay_help" }}</p>
+    </details>
+  {{ else if eq .Mode "expense" }}
+    {{ if .Impact.HasShortfall }}
+    <div class="alert alert-warning" role="alert">
+      <div>{{ t "savings.impact_exp_short_pre" }} <strong>{{ formatAmount .Impact.ShortfallFormatted }} USD</strong>{{ t "savings.impact_exp_short_post" }}</div>
+    </div>
+    {{ end }}
+    <details class="savings-impact-plan" {{ if .Impact.HasShortfall }}open{{ end }}>
+      <summary>{{ t "savings.impact_exp_summary" }}</summary>
+      <div class="savings-impact-purpose">
+        <label><input type="radio" name="savings_purpose" value="goal" {{ if not .Impact.HasShortfall }}checked{{ end }}> {{ t "savings.impact_exp_goal" }}</label>
+        <label><input type="radio" name="savings_purpose" value="cover" {{ if .Impact.HasShortfall }}checked{{ end }}> {{ t "savings.impact_exp_cover" }}</label>
+      </div>
+      <div class="savings-lines">
+        {{ range .Impact.Slices }}
+        <label class="savings-line">
+          <span>{{ if .GoalID }}{{ .GoalName }}{{ else }}{{ t "savings.unassigned" }}{{ end }} <span class="text-muted">· {{ formatAmount .ReservedFormatted }} {{ t "savings.reserved_suffix" }}</span></span>
+          <input type="hidden" name="use_goal" value="{{ with .GoalID }}{{ . }}{{ end }}">
+          <input type="text" name="use_amount" class="form-control" inputmode="decimal" placeholder="0.00" aria-label="{{ t "savings.impact_tr_use_aria" }}">
+        </label>
+        {{ end }}
+      </div>
+      <input type="text" name="savings_reason" class="form-control" maxlength="255"
+             placeholder="{{ t "savings.impact_exp_reason_ph" }}" aria-label="{{ t "common.reason" }}">
+      <p class="form-help">{{ t "savings.impact_exp_help" }}</p>
+    </details>
+  {{ else }}
+    {{ if .Impact.HasShortfall }}
+    <div class="alert alert-warning" role="alert">
+      <div>{{ t "savings.impact_tr_short_pre" }} <strong>{{ formatAmount .Impact.ShortfallFormatted }} USD</strong> {{ t "savings.impact_tr_short_post" }}</div>
+    </div>
+    {{ end }}
+    <details class="savings-impact-plan" {{ if .Impact.HasShortfall }}open{{ end }}>
+      <summary>{{ t "savings.impact_tr_summary" }}</summary>
+      <div class="savings-lines">
+        {{ range .Impact.Slices }}
+        <label class="savings-line">
+          <span>{{ if .GoalID }}{{ .GoalName }}{{ else }}{{ t "savings.unassigned" }}{{ end }} <span class="text-muted">· {{ formatAmount .ReservedFormatted }} {{ t "savings.reserved_suffix" }}</span></span>
+          <input type="hidden" name="move_goal" value="{{ with .GoalID }}{{ . }}{{ end }}">
+          <input type="text" name="move_amount" class="form-control" inputmode="decimal" placeholder="0.00" aria-label="{{ t "savings.impact_tr_move_aria" }}">
+        </label>
+        {{ end }}
+      </div>
+      <p class="form-help">{{ t "savings.impact_tr_help" }}</p>
+    </details>
+  {{ end }}
+</div>
+{{ end }}
+{{ end }}

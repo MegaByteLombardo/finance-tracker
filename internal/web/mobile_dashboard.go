@@ -19,6 +19,8 @@ type MobileDashboardView struct {
 	Balances     CurrencyBalancesView
 	Transactions RecentTransactionsView
 	Navigation   MobileNavView
+	// Savings is the M7 summary on Inicio; nil when not in use.
+	Savings *SavingsOverview
 }
 
 // MobileCashFlowView is the period's cash flow and spending, as the backend
@@ -29,6 +31,9 @@ type MobileCashFlowView struct {
 
 	CurrencyCode      string
 	PeriodDescription string
+	Preset            DashboardPreset
+	PeriodFrom        time.Time
+	PeriodTo          time.Time
 
 	CashFlow    CashFlow
 	Spending    Spending
@@ -40,6 +45,35 @@ type MobileCashFlowView struct {
 
 	// MissingExpenses are why Spending.Change may be unavailable.
 	MissingExpenses []MissingExpense
+}
+
+// ExpenseCategoryURL builds the drill-down URL for a mobile dashboard spending
+// category row (including "Otras categorías").
+func (v MobileCashFlowView) ExpenseCategoryURL(cat CategoryComparison) string {
+	ret := "/mobile"
+	if v.Preset != "" {
+		ret = "/mobile?period=" + string(v.Preset)
+	}
+	if cat.Other {
+		var exclude []int64
+		for _, c := range v.Spending.Categories {
+			if !c.Other && c.CategoryID > 0 {
+				exclude = append(exclude, c.CategoryID)
+			}
+		}
+		return OtherCategoryDrilldownURL(exclude, TransactionTypeExpense, v.PeriodFrom, v.PeriodTo, ret)
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeExpense, v.PeriodFrom, v.PeriodTo, time.Time{}, time.Time{}, ret)
+}
+
+// IncomeCategoryURL builds the drill-down URL for a mobile dashboard income
+// category row.
+func (v MobileCashFlowView) IncomeCategoryURL(cat CategoryAmount) string {
+	ret := "/mobile"
+	if v.Preset != "" {
+		ret = "/mobile?period=" + string(v.Preset)
+	}
+	return CategoryDrilldownURL(cat.CategoryID, TransactionTypeIncome, v.PeriodFrom, v.PeriodTo, time.Time{}, time.Time{}, ret)
 }
 
 // MobileHeaderView holds information for the mobile top bar.
@@ -170,8 +204,9 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 			return
 		}
 
+		lang := LangFromRequest(r)
 		now := time.Now().In(economicLocation)
-		dateFormatted := formatDateSpanish(now)
+		dateFormatted := formatDateLong(lang, now)
 
 		// The per-currency balances, exactly as the ledger derived them. They are
 		// never converted here: each one is money held in that currency, and the
@@ -196,7 +231,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 
 		var mRecentTxs []MobileTransactionItem
 		for _, tx := range recentTxs {
-			mRecentTxs = append(mRecentTxs, mapMobileTransactionItem(tx))
+			mRecentTxs = append(mRecentTxs, mapMobileTransactionItemLang(tx, lang))
 		}
 
 		// The consolidated net worth, its history and the period's cash flow,
@@ -206,19 +241,27 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 		// worth showing, so the figures degrade to a message instead.
 		preset := ParseDashboardPreset(r.URL.Query().Get("period"))
 		chart, keepChart := parseChartPreset(r.URL.Query().Get("chart"), preset)
-		netWorth := NetWorthView{CurrencyCode: primaryCurrency, CurrencyLabel: primaryCurrency + " · moneda base"}
+		baseLabel := " · moneda base"
+		nwErr := "No se pudo calcular el patrimonio consolidado."
+		greeting := "Hola, Andres"
+		if lang == LangEN {
+			baseLabel = " · base currency"
+			nwErr = "Could not calculate consolidated net worth."
+			greeting = "Hello, Andres"
+		}
+		netWorth := NetWorthView{CurrencyCode: primaryCurrency, CurrencyLabel: primaryCurrency + baseLabel}
 		var history NetWorthHistoryView
 		var cashFlow MobileCashFlowView
 
 		if dash, aerr := svcs.Analytics.Dashboard(ctx, preset); aerr != nil {
 			logger.Error("computing the mobile dashboard", slog.Any("error", aerr))
 			netWorth.AmountFormatted = "-"
-			netWorth.IncompleteMessage = "No se pudo calcular el patrimonio consolidado."
+			netWorth.IncompleteMessage = nwErr
 		} else {
-			netWorth = toNetWorthView(dash.NetWorth)
+			netWorth = toNetWorthViewLang(dash.NetWorth, lang)
 			netWorth.Change = dash.Change
 			netWorth.HasChange = true
-			netWorth.PeriodDescription = dash.Preset.Description()
+			netWorth.PeriodDescription = presetDescLang(lang, dash.Preset)
 
 			base := dash.NetWorth.BaseCurrencyCode
 			history = loadHistory(r, logger, svcs, "/mobile", dash, preset, chart)
@@ -226,7 +269,10 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 			cashFlow = MobileCashFlowView{
 				Available:         true,
 				CurrencyCode:      base,
-				PeriodDescription: dash.Preset.Description(),
+				PeriodDescription: presetDescLang(lang, dash.Preset),
+				Preset:            dash.Preset,
+				PeriodFrom:        dash.PeriodFrom,
+				PeriodTo:          dash.PeriodTo,
 				CashFlow:          dash.CashFlow,
 				Spending:          dash.Spending,
 				HasPrevious:       dash.HasPrevious,
@@ -238,7 +284,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 		data := MobileDashboardView{
 			Header: MobileHeaderView{
 				UserName:      "Andres",
-				Greeting:      "Hola, Andres",
+				Greeting:      greeting,
 				FormattedDate: dateFormatted,
 				UserInitials:  "A",
 			},
@@ -258,6 +304,7 @@ func handleMobileDashboard(logger *slog.Logger, renderer *Renderer, svcs *Servic
 			},
 		}
 
+		data.Savings = loadSavingsSummary(r, logger, svcs)
 		pageData := PageData{
 			Title: "Inicio",
 			Data:  data,

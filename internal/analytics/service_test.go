@@ -1,6 +1,7 @@
 package analytics_test
 
 import (
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"testing"
@@ -25,6 +26,7 @@ const methodCash int64 = 3
 // 2026-10-05 in Caracas.
 type world struct {
 	t          *testing.T
+	db         *sql.DB
 	accounts   *account.Service
 	ledger     *ledger.Service
 	categories *category.Service
@@ -48,6 +50,7 @@ func newWorld(t *testing.T) *world {
 
 	w := &world{
 		t:          t,
+		db:         db,
 		accounts:   account.NewService(db),
 		ledger:     ledgerService,
 		categories: category.NewService(db),

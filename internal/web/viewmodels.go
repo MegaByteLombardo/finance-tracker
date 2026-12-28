@@ -13,7 +13,9 @@ type NavItem string
 const (
 	NavDashboard      NavItem = "dashboard"
 	NavRecap          NavItem = "recap"
+	NavSavings        NavItem = "savings"
 	NavAccounts       NavItem = "accounts"
+	NavCards          NavItem = "cards"
 	NavTransactions   NavItem = "transactions"
 	NavCategories     NavItem = "categories"
 	NavPaymentMethods NavItem = "payment-methods"
@@ -28,10 +30,12 @@ type FlashAlert struct {
 
 // PageData is the common structure passed into layout templates
 type PageData struct {
-	Title     string
-	ActiveNav NavItem
-	Alert     *FlashAlert
-	Data      any
+	Title      string
+	ActiveNav  NavItem
+	Alert      *FlashAlert
+	Lang       Lang
+	CurrentURL string
+	Data       any
 }
 
 // DashboardView holds all data needed for the Dashboard page.
@@ -40,6 +44,11 @@ type PageData struct {
 // and internal/valuation computed and formatted. The handler adds nothing up and
 // the template formats nothing that is not already a string (docs/m6-contract.md).
 type DashboardView struct {
+	// Savings is the M7 block: the fund and the month's suggested and
+	// confirmed savings. Nil when no policy, goal or reservation exists, or
+	// when it could not be read -- the dashboard never fails because of it.
+	Savings *SavingsOverview
+
 	// Analytics is the M6 dashboard: today's net worth and its breakdown, its
 	// history over the period, the change, the cash flow and the spending.
 	Analytics DashboardAnalytics
@@ -55,6 +64,10 @@ type DashboardView struct {
 	// History is the net-worth chart card. It has its own period (?chart=),
 	// so moving the chart does not change the figures around it.
 	History NetWorthHistoryView
+
+	// CategoryHistory is the multi-category evolution chart card with its own
+	// ?cat_ids=, ?cat_chart= and ?cat_type= query parameters.
+	CategoryHistory CategoryHistoryView
 
 	// Periods is the selector, with the active preset marked.
 	Periods []PeriodOption
@@ -76,12 +89,17 @@ type PeriodOption struct {
 // periodOptions builds the page's period selector. chart is the ?chart= the
 // page was opened with, kept on every link so changing the period does not
 // reset a chart the user moved; empty when it was not given.
-func periodOptions(path string, active DashboardPreset, chart string) []PeriodOption {
+func periodOptions(path string, active DashboardPreset, chart string, extra ...string) []PeriodOption {
 	options := make([]PeriodOption, 0, len(DashboardPresets()))
 	for _, preset := range DashboardPresets() {
 		url := path + "?period=" + string(preset)
 		if chart != "" {
 			url += "&chart=" + chart
+		}
+		for _, q := range extra {
+			if q != "" {
+				url += "&" + q
+			}
 		}
 		options = append(options, PeriodOption{
 			Preset: preset,
@@ -95,13 +113,19 @@ func periodOptions(path string, active DashboardPreset, chart string) []PeriodOp
 
 // chartOptions builds the chart card's own selector. Each link keeps the
 // page's period and changes only ?chart=.
-func chartOptions(path string, period, active DashboardPreset) []PeriodOption {
+func chartOptions(path string, period, active DashboardPreset, extra ...string) []PeriodOption {
 	options := make([]PeriodOption, 0, len(DashboardPresets()))
 	for _, preset := range DashboardPresets() {
+		url := path + "?period=" + string(period) + "&chart=" + string(preset)
+		for _, q := range extra {
+			if q != "" {
+				url += "&" + q
+			}
+		}
 		options = append(options, PeriodOption{
 			Preset: preset,
 			Label:  preset.Label(),
-			URL:    path + "?period=" + string(period) + "&chart=" + string(preset),
+			URL:    url,
 			Active: preset == active,
 		})
 	}
@@ -139,7 +163,7 @@ type NetWorthHistoryView struct {
 }
 
 // newHistoryView lays out the chart card from a computed dashboard.
-func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHistoryView {
+func newHistoryView(dash DashboardAnalytics, periods []PeriodOption, lang Lang) NetWorthHistoryView {
 	base := dash.NetWorth.BaseCurrencyCode
 	return NetWorthHistoryView{
 		Available:         true,
@@ -147,7 +171,7 @@ func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHis
 		From:              dash.PeriodFrom,
 		To:                dash.PeriodTo,
 		CurrencyCode:      base,
-		Chart:             BuildNetWorthChart(dash.Points, base, dash.NetWorth.BaseMinorUnit),
+		Chart:             BuildNetWorthChartLang(dash.Points, base, dash.NetWorth.BaseMinorUnit, lang),
 		Change:            dash.Change,
 		IncompleteDays:    dash.IncompleteDays,
 		Gaps:              dash.Gaps,
@@ -161,21 +185,22 @@ func newHistoryView(dash DashboardAnalytics, periods []PeriodOption) NetWorthHis
 // period, the dashboard already computed is reused; otherwise the chart's
 // period is computed on its own, and a failure there costs only the card.
 func loadHistory(r *http.Request, logger *slog.Logger, svcs *Services, path string,
-	dash DashboardAnalytics, period, chart DashboardPreset) NetWorthHistoryView {
-	periods := chartOptions(path, period, chart)
+	dash DashboardAnalytics, period, chart DashboardPreset, extra ...string) NetWorthHistoryView {
+	lang := LangFromRequest(r)
+	periods := chartOptions(path, period, chart, extra...)
 	if chart == period {
-		return newHistoryView(dash, periods)
+		return newHistoryView(dash, periods, lang)
 	}
 	own, err := svcs.Analytics.Dashboard(r.Context(), chart)
 	if err != nil {
 		logger.Error("computing the net worth chart", slog.String("chart", string(chart)), slog.Any("error", err))
 		return NetWorthHistoryView{
 			Preset:       chart,
-			ErrorMessage: "No se pudo calcular la evolución para este período.",
+			ErrorMessage: T(lang, "dashboard.chart_error"),
 			Periods:      periods,
 		}
 	}
-	return newHistoryView(own, periods)
+	return newHistoryView(own, periods, lang)
 }
 
 // parseChartPreset reads ?chart=. Absent or unrecognised, the chart follows
@@ -398,6 +423,10 @@ func (f PaymentMethodForm) Error(field string) string {
 
 // EditTransactionForm holds state and validation for editing a regular transaction
 type EditTransactionForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
 	ID                  int64
 	AccountID           int64
 	Type                TransactionType // INCOME or EXPENSE
@@ -440,6 +469,10 @@ func (f EditTransactionForm) Error(field string) string {
 
 // EditOpeningBalanceForm holds state and validation for editing an opening balance transaction
 type EditOpeningBalanceForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
 	ID                int64
 	AccountID         int64
 	AccountName       string
@@ -473,6 +506,14 @@ type BackupsView struct {
 
 // TransferForm holds state and validation for the new internal transfer form
 type TransferForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
+	// MinorUnits is every currency's decimals, so each account option can
+	// tell an amount field the scale it is typed at. nil when unavailable.
+	MinorUnits map[string]int
+
 	SourceAccountID      int64
 	DestinationAccountID int64
 	Amount               string
@@ -504,6 +545,14 @@ func (f TransferForm) Error(field string) string {
 
 // EditTransferForm holds state and validation for editing an internal transfer
 type EditTransferForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
+	// MinorUnits is every currency's decimals, so each account option can
+	// tell an amount field the scale it is typed at. nil when unavailable.
+	MinorUnits map[string]int
+
 	ID                   int64
 	SourceAccountID      int64
 	DestinationAccountID int64
@@ -547,6 +596,14 @@ func (f EditTransferForm) Error(field string) string {
 // derived by the backend from the two amounts, and the form only ever previews
 // it.
 type ExchangeForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
+	// MinorUnits is every currency's decimals, so each account option can
+	// tell an amount field the scale it is typed at. nil when unavailable.
+	MinorUnits map[string]int
+
 	SourceAccountID      int64
 	SourceAmount         string
 	DestinationAccountID int64
@@ -592,6 +649,14 @@ func (f ExchangeForm) Error(field string) string {
 // changing an account reinterprets nothing — it corrects which currency that
 // side was in, and the amount beside it says how much.
 type EditExchangeForm struct {
+	// ReturnTo is the page the form came from: Cancel goes back there, and so
+	// does a successful save. Always a local path (see returnTo).
+	ReturnTo string
+
+	// MinorUnits is every currency's decimals, so each account option can
+	// tell an amount field the scale it is typed at. nil when unavailable.
+	MinorUnits map[string]int
+
 	ID                   int64
 	SourceAccountID      int64
 	SourceAmount         string

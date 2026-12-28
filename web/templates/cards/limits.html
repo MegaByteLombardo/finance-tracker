@@ -1,0 +1,187 @@
+{{ define "content" }}
+{{ $e := .Evaluation }}
+{{ $c := $e.Card }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ tf "cards.limits_title" $c.Name }}</h1>
+    <p class="page-subtitle">{{ t "cards.limits_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">&larr; {{ t "cards.back_to_card" }}</a>
+    {{ if eq $c.Denomination "INDEXED" }}
+    <a href="/cards/{{ $c.AccountID }}/index-adjustment" class="btn btn-secondary">{{ t "cards.index_adj_btn" }}</a>
+    {{ end }}
+  </div>
+</div>
+
+<section class="savings-kpis" aria-label="{{ t "cards.limits_aria" }}">
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">{{ t "cards.current_limit" }}</h2>
+    <div class="lcd">
+      {{ if $e.HasHistory }}
+      <span class="lcd-value" data-fit>{{ formatAmount $e.CurrentLimitFormatted }}<span class="lcd-unit">{{ $c.CurrencyCode }}</span></span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasCurrentBase }}&asymp; {{ formatAmount $e.CurrentBaseFormatted }} {{ $e.BaseCurrencyCode }} {{ t "cards.today_word" }}
+      {{ else if $e.HasHistory }}{{ t "cards.initial_prefix" }} {{ formatAmount $e.InitialLimitFormatted }} {{ $c.CurrencyCode }}{{ else }}{{ t "cards.no_limit_reg" }}{{ end }}
+    </p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">{{ t "cards.real_growth" }}</h2>
+    <div class="lcd">
+      {{ if $e.HasHistory }}
+      <span class="lcd-value{{ if $e.RealNetGrowthPositive }} is-up{{ end }}" data-fit>{{ if $e.RealNetGrowthPositive }}+{{ end }}{{ formatAmount $e.RealNetGrowthFormatted }}<span class="lcd-unit">{{ $c.CurrencyCode }}</span></span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasRealNetGrowthBase }}&asymp; {{ if $e.RealNetGrowthBasePositive }}+{{ end }}{{ formatAmount $e.RealNetGrowthBaseFormatted }} {{ $e.BaseCurrencyCode }} {{ t "cards.excl_index_short" }}
+      {{ else }}{{ t "cards.excl_index_corr" }}{{ end }}
+    </p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">{{ t "cards.real_increases" }}</h2>
+    <div class="lcd"><span class="lcd-value" data-fit>{{ $e.RealIncreaseCount }}</span></div>
+    <p class="dash-kpi-meta">{{ if eq $e.IndexationCount 1 }}{{ t "cards.indexation_one" }}{{ else }}{{ tf "cards.indexation_many" $e.IndexationCount }}{{ end }}</p>
+  </article>
+  <article class="card dash-kpi">
+    <h2 class="dash-kpi-label">{{ t "cards.increase_freq" }}</h2>
+    <div class="lcd">
+      {{ if $e.HasAvgDaysBetweenReal }}
+      <span class="lcd-value" data-fit>{{ $e.AvgDaysBetweenReal }} d</span>
+      {{ else }}
+      <span class="lcd-value" data-fit>&mdash;</span>
+      {{ end }}
+    </div>
+    <p class="dash-kpi-meta">
+      {{ if $e.HasDaysSinceLastReal }}{{ tf "cards.days_since_last" $e.DaysSinceLastReal }}{{ else }}{{ t "cards.no_real_increases" }}{{ end }}
+    </p>
+  </article>
+</section>
+
+<section class="card dash-section" aria-labelledby="new-limit-title">
+  <div class="card-header"><h2 id="new-limit-title" class="card-title">{{ t "cards.new_limit_title" }}</h2></div>
+  <div class="card-body">
+    {{ if .Form.HasError "general" }}
+    <div class="alert alert-danger" role="alert"><div>{{ .Form.Error "general" }}</div></div>
+    {{ end }}
+    <form action="/cards/{{ $c.AccountID }}/limits" method="POST">
+      <div class="form-row form-row-aligned">
+        <div class="form-group">
+          <label class="form-label" for="effective_date">{{ t "common.effective_date" }} <span class="required-indicator">*</span></label>
+          <input type="date" class="form-control {{ if .Form.HasError "effective_date" }}is-invalid{{ end }}"
+                 id="effective_date" name="effective_date" value="{{ .Form.EffectiveDate }}" required>
+          {{ if .Form.HasError "effective_date" }}<div class="form-error">{{ .Form.Error "effective_date" }}</div>{{ end }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="limit">{{ tf "cards.new_limit_label" $c.CurrencyCode }} <span class="required-indicator">*</span></label>
+          <input type="text" inputmode="decimal" class="form-control font-mono {{ if .Form.HasError "limit" }}is-invalid{{ end }}"
+                 id="limit" name="limit" value="{{ .Form.Limit }}" placeholder="0.00" required
+                 data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+          {{ if .Form.HasError "limit" }}<div class="form-error">{{ .Form.Error "limit" }}</div>{{ end }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reason">{{ t "common.reason" }} <span class="required-indicator">*</span></label>
+          <select class="form-control" id="reason" name="reason">
+            {{ range .Form.Reasons }}
+            <option value="{{ . }}" {{ if eq $.Form.Reason . }}selected{{ end }}>{{ limitReasonLabel . }}</option>
+            {{ end }}
+          </select>
+        </div>
+      </div>
+      <div class="form-row form-row-aligned">
+        <div class="form-group">
+          <label class="form-label" for="notes">{{ t "common.notes" }}</label>
+          <input type="text" class="form-control" id="notes" name="notes" value="{{ .Form.Notes }}" maxlength="255"
+                 placeholder="{{ t "cards.notes_ph" }}">
+        </div>
+        <div class="form-group" style="display: flex; align-items: flex-end;">
+          <button type="submit" class="btn btn-primary">{{ t "cards.save_limit" }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card dash-section" aria-labelledby="limit-history-title">
+  <div class="card-header"><h2 id="limit-history-title" class="card-title">{{ t "cards.limit_history_title" }}</h2></div>
+  <div class="card-body">
+    {{ if $e.Intervals }}
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t "common.date" }}</th>
+            <th>{{ t "common.reason" }}</th>
+            <th class="cell-right">{{ t "cards.limit_label" }}</th>
+            <th class="cell-right">{{ t "dashboard.variation" }}</th>
+            <th class="cell-right">{{ t "cards.col_term" }}</th>
+            <th>{{ t "cards.col_performance" }}</th>
+            <th>{{ t "common.notes" }}</th>
+            <th class="cell-right"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range $e.Intervals }}
+          {{ $ev := .Event }}
+          <tr>
+            <td class="cell-mono" style="white-space: nowrap;">{{ formatDate $ev.EffectiveDate }}</td>
+            <td>
+              <span class="badge {{ if $ev.IsReal }}badge-active{{ else if $ev.IsIndexation }}badge-warning{{ else }}badge-neutral{{ end }}">{{ limitReasonLabel $ev.Reason }}</span>
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              <div>{{ formatAmount $ev.LimitFormatted }} {{ $c.CurrencyCode }}</div>
+              {{ if .HasBaseEquivalent }}
+              <div class="text-muted" style="font-size: 0.78rem;">&asymp; {{ formatAmount .BaseEquivalentFormatted }} {{ $e.BaseCurrencyCode }}</div>
+              {{ end }}
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              {{ if .HasPrevious }}
+              <div class="{{ if .DeltaPositive }}amount-income{{ else }}amount-expense{{ end }}">
+                {{ if .DeltaPositive }}+{{ end }}{{ formatAmount .DeltaFormatted }} {{ if .DeltaRatio.Defined }}({{ signedRatio .DeltaRatio }}){{ end }}
+              </div>
+              {{ if .HasBaseDelta }}
+              <div class="text-muted" style="font-size: 0.78rem;">{{ if .BaseDeltaPositive }}+{{ end }}{{ formatAmount .BaseDeltaFormatted }} {{ $e.BaseCurrencyCode }}</div>
+              {{ end }}
+              {{ else }}&mdash;{{ end }}
+            </td>
+            <td class="cell-right cell-mono" style="white-space: nowrap;">
+              {{ if .HasPrevious }}{{ .DaysSincePrev }} d{{ else }}&mdash;{{ end }}
+            </td>
+            <td>
+              {{ if .HasPrevious }}
+              <div>
+                {{ .CyclesClosed }} {{ if eq .CyclesClosed 1 }}{{ t "cards.cycle_one" }}{{ else }}{{ t "cards.cycle_many" }}{{ end }}
+                {{ if .CyclesClosed }}
+                  ({{ .CyclesPaid }} {{ t "cards.paid_on_time" }}{{ if .CyclesMinimumMet }}, {{ .CyclesMinimumMet }} {{ t "cards.min_short" }}{{ end }}{{ if .CyclesOverdue }}, <span class="amount-expense">{{ .CyclesOverdue }} {{ t "cards.overdue_short" }}</span>{{ end }})
+                {{ end }}
+              </div>
+              <div class="text-muted" style="font-size: 0.78rem;">
+                {{ .PaymentsCount }} {{ if eq .PaymentsCount 1 }}{{ t "cards.payment_one" }}{{ else }}{{ t "cards.payment_many" }}{{ end }} ({{ formatAmount .PaymentsFormatted }} {{ $c.CurrencyCode }})
+                {{ if .PeakUtilization.Defined }} · {{ t "cards.peak_util" }} {{ ratio .PeakUtilization }}{{ end }}
+              </div>
+              {{ else }}&mdash;{{ end }}
+            </td>
+            <td>{{ if $ev.Notes }}{{ derefString $ev.Notes }}{{ else }}<span class="text-muted">&mdash;</span>{{ end }}</td>
+            <td class="cell-right" style="white-space: nowrap;">
+              <a href="/cards/{{ $c.AccountID }}/limits/{{ $ev.ID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
+              <form action="/cards/{{ $c.AccountID }}/limits/{{ $ev.ID }}/delete" method="POST" style="display: inline;"
+                    onsubmit="return confirm('{{ t "cards.delete_limit_conf" }}');">
+                <button type="submit" class="btn btn-sm btn-secondary">{{ t "common.delete" }}</button>
+              </form>
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+    {{ else }}
+    <p class="text-muted">{{ t "cards.no_limit_events" }}</p>
+    {{ end }}
+  </div>
+</section>
+{{ end }}

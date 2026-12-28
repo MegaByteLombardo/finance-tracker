@@ -1,0 +1,86 @@
+{{ define "content" }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ t "savings.goals_title" }}</h1>
+    <p class="page-subtitle">{{ t "savings.goals_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/savings" class="btn btn-secondary">{{ t "savings.back_to" }}</a>
+    {{ if .ShowClosed }}<a href="/savings/goals" class="btn btn-secondary">{{ t "savings.hide_closed" }}</a>{{ else }}<a href="/savings/goals?closed=1" class="btn btn-secondary">{{ t "savings.show_closed" }}</a>{{ end }}
+  </div>
+</div>
+
+{{ if not .Available }}
+<div class="alert alert-warning" role="alert">{{ .Error }}</div>
+{{ else }}
+{{ $view := . }}
+
+{{ if not .Goals }}
+<div class="empty-state">
+  <div class="empty-state-icon">🎯</div>
+  <h3 class="empty-state-title">{{ t "savings.no_goals_title" }}</h3>
+  <p class="empty-state-text">{{ t "savings.no_goals_text" }}</p>
+</div>
+{{ else }}
+<div class="savings-goals">
+  {{ range .Goals }}
+  <article class="card dash-kpi savings-goal-card">
+    <h3 class="dash-kpi-label">
+      <a href="/savings/goals/{{ .ID }}">{{ .Name }}</a>
+      <span class="badge badge-neutral">{{ .TypeLabel }}</span>
+      <span class="badge {{ .FundingBadge }}">{{ .FundingLabel }}</span>
+      {{ if not .AcceptsMoney }}<span class="badge badge-inactive">{{ savingsGoalStatusLabel .Status .StatusLabel }}</span>{{ end }}
+    </h3>
+    <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount .ReservedFormatted }}<span class="lcd-unit">/ {{ formatAmount .TargetFormatted }} USD</span></span></div>
+    <div class="savings-bar" role="img" aria-label="{{ tf "savings.progress_aria" .ProgressFormatted }}"><span class="savings-bar-fill" style="width: {{ .ProgressWidth }}%"></span></div>
+    <p class="dash-kpi-meta">
+      {{ .ProgressFormatted }}% · {{ t "savings.remaining_lc" }} <strong>{{ formatAmount .RemainingFormatted }} USD</strong>
+      {{ with .TargetDate }}· {{ tf "savings.due_by" (shortDate .) }}{{ end }}
+      {{ if .SuggestedContributionFormatted }}<br>{{ t "savings.suggested_contrib" }} <strong>{{ formatAmount .SuggestedContributionFormatted }} {{ t "savings.per_month" }}</strong>{{ end }}
+      {{ if .HasShare }}<br>{{ tf "savings.receives_share" .DistributionFormatted }}{{ end }}
+    </p>
+  </article>
+  {{ end }}
+</div>
+{{ end }}
+
+<article class="card" style="margin-top: var(--space-6);">
+  <div class="card-header"><h2 class="card-title">{{ t "savings.new_goal" }}</h2></div>
+  <div class="card-body">
+    {{ if .FormErrors.general }}<div class="alert alert-danger" role="alert">{{ .FormErrors.general }}</div>{{ end }}
+    <form action="/savings/goals" method="POST">
+      <input type="hidden" name="return" value="{{ .Return }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="goal_name" class="form-label">{{ t "common.name" }}</label>
+          <input type="text" id="goal_name" name="name" class="form-control" maxlength="80" value="{{ .Form.Name }}" required placeholder="{{ t "savings.goal_name_ph" }}">
+        </div>
+        <div class="form-group">
+          <label for="goal_type" class="form-label">{{ t "common.type" }}</label>
+          <select id="goal_type" name="type" class="form-control">
+            <option value="PERMANENT" {{ if eq .Form.Type "PERMANENT" }}selected{{ end }}>{{ t "savings.goal_perm_opt" }}</option>
+            <option value="ONE_TIME" {{ if eq .Form.Type "ONE_TIME" }}selected{{ end }}>{{ t "savings.goal_once_opt" }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="goal_target" class="form-label">{{ t "savings.goal_target" }}</label>
+          <input type="text" id="goal_target" name="target" class="form-control" inputmode="decimal" value="{{ .Form.Target }}" required placeholder="1000.00">
+        </div>
+        <div class="form-group">
+          <label for="goal_date" class="form-label">{{ t "savings.goal_date_lbl" }}</label>
+          <input type="date" id="goal_date" name="target_date" class="form-control" value="{{ .Form.TargetDate }}">
+        </div>
+        <div class="form-group">
+          <label for="goal_share" class="form-label">{{ t "savings.goal_share_lbl" }}</label>
+          <input type="text" id="goal_share" name="distribution" class="form-control" inputmode="decimal" value="{{ .Form.Distribution }}" placeholder="50">
+          <p class="form-help">{{ t "savings.goal_share_help" }}</p>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ t "savings.create_goal" }}</button>
+    </form>
+  </div>
+</article>
+{{ end }}
+{{ end }}

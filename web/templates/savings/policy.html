@@ -1,0 +1,112 @@
+{{ define "content" }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ t "savings.policy_title" }}</h1>
+    <p class="page-subtitle">{{ t "savings.policy_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/savings" class="btn btn-secondary">{{ t "savings.back_to" }}</a>
+  </div>
+</div>
+
+{{ $view := . }}
+
+{{ if .UnsyncedCount }}
+<div class="alert alert-info" role="status">
+  <div>
+    <strong>{{ if eq .UnsyncedCount 1 }}{{ t "savings.unsynced_one" }}{{ else }}{{ tf "savings.unsynced_many" .UnsyncedCount }}{{ end }}</strong>{{ template "help" (savingsHelp "sync") }}:
+    <a href="/savings/sync">{{ t "savings.review_before_apply" }} &rarr;</a>
+  </div>
+</div>
+{{ end }}
+
+<div class="card" style="margin-bottom: var(--space-6);">
+  <div class="card-header">
+    <h2 class="card-title">{{ if .Policy.IsSet }}{{ t "savings.change_rate" }}{{ else }}{{ t "savings.define_policy" }}{{ end }}{{ template "help" (savingsHelp "policy-rate") }}</h2>
+  </div>
+  <div class="card-body">
+    {{ if .Form.Errors.general }}<div class="alert alert-danger" role="alert">{{ .Form.Errors.general }}</div>{{ end }}
+    <form action="/savings/policy" method="POST">
+      <input type="hidden" name="return" value="{{ .Return }}">
+      <div class="form-inline">
+        <div class="form-group form-inline-short">
+          <label for="rate" class="form-label">{{ t "savings.rate_pct_label" }}</label>
+          <input type="text" id="rate" name="rate" class="form-control" inputmode="decimal"
+                 value="{{ .Form.Rate }}" placeholder="20" autocomplete="off" required>
+          {{ if .Form.Errors.rate }}<p class="form-error">{{ .Form.Errors.rate }}</p>{{ end }}
+        </div>
+        <div class="form-group form-inline-date">
+          <label for="effective_from" class="form-label">{{ t "savings.effective_from_lbl" }}</label>
+          <input type="date" id="effective_from" name="effective_from" class="form-control" value="{{ .Form.EffectiveFrom }}" required>
+          {{ if .Form.Errors.effective_from }}<p class="form-error">{{ .Form.Errors.effective_from }}</p>{{ end }}
+        </div>
+        <button type="submit" class="btn btn-primary">{{ t "common.save" }}</button>
+      </div>
+      <p class="form-help">{{ t "savings.rate_help" }}</p>
+      <p class="form-help">{{ if .Policy.IsSet }}{{ t "savings.rate_future_help" }}{{ else }}{{ t "savings.rate_past_help" }}{{ end }}</p>
+    </form>
+  </div>
+</div>
+
+<div class="savings-split">
+  <article class="card" aria-labelledby="versions-title">
+    <div class="card-header">
+      <h2 id="versions-title" class="card-title">{{ t "savings.version_history" }}</h2>
+      <span class="dash-section-meta">{{ t "savings.by_eff_date" }}</span>
+    </div>
+    <div class="card-body">
+      {{ if not .Policy.Versions }}
+      <p class="text-muted">{{ t "savings.no_versions" }}</p>
+      {{ else }}
+      <ul class="ledger">
+        {{ range .Policy.Versions }}
+        <li class="ledger-row">
+          <span class="ledger-name">{{ tf "savings.from_date" (shortDate .EffectiveFrom) }}
+            {{ if .InForce }}<span class="badge badge-income">{{ t "savings.in_force" }}</span>{{ end }}
+            {{ if .Scheduled }}<span class="badge badge-info">{{ t "savings.scheduled" }}</span>{{ end }}
+          </span>
+          <span class="ledger-figure">{{ .RateFormatted }}%</span>
+          <span class="ledger-sub">{{ if eq .SuggestionCount 1 }}{{ t "savings.sug_count_one" }}{{ else }}{{ tf "savings.sug_count_many" .SuggestionCount }}{{ end }}</span>
+          <span class="ledger-sub ledger-sub-right">{{ tf "savings.recorded_on" (formatDate .CreatedAt) }}</span>
+        </li>
+        {{ end }}
+      </ul>
+      {{ end }}
+    </div>
+  </article>
+
+  <article class="card" aria-labelledby="eligibility-title">
+    <div class="card-header">
+      <h2 id="eligibility-title" class="card-title">{{ t "savings.eligible_cats" }}{{ template "help" (savingsHelp "eligible-income") }}</h2>
+      <span class="dash-section-meta">{{ t "savings.eligible_default" }}</span>
+    </div>
+    <div class="card-body">
+      {{ if not .Categories }}
+      <p class="text-muted">{{ t "savings.no_income_cats" }}</p>
+      {{ else }}
+      <ul class="ledger">
+        {{ range .Categories }}
+        <li class="ledger-row">
+          <span class="ledger-name">{{ .Name }}{{ if not .IsActive }} <span class="badge badge-inactive">{{ lower (t "common.archived") }}</span>{{ end }}</span>
+          <span class="ledger-figure">
+            <form action="/savings/categories/{{ .CategoryID }}/eligibility" method="POST" class="inline-form">
+              <input type="hidden" name="return" value="{{ $view.Return }}">
+              {{ if .Eligible }}
+              <input type="hidden" name="eligible" value="0">
+              <button type="submit" class="btn btn-sm btn-secondary">{{ t "savings.exclude_btn" }}</button>
+              {{ else }}
+              <input type="hidden" name="eligible" value="1">
+              <button type="submit" class="btn btn-sm btn-secondary">{{ t "savings.include_btn" }}</button>
+              {{ end }}
+            </form>
+          </span>
+          <span class="ledger-sub">{{ if .Eligible }}{{ t "savings.saved_from" }}{{ else }}{{ t "savings.excluded" }}{{ end }}{{ if not .Explicit }} · {{ t "savings.by_default" }}{{ end }}</span>
+        </li>
+        {{ end }}
+      </ul>
+      <p class="dash-note text-muted">{{ t "savings.policy_cats_note" }}</p>
+      {{ end }}
+    </div>
+  </article>
+</div>
+{{ end }}

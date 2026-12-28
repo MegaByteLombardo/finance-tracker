@@ -6,7 +6,7 @@
       <span id="curr-group-{{ .CurrencyCode }}" class="currency-group-name">{{ .CurrencyName }}</span>
     </div>
     <div class="currency-group-total">
-      <span class="currency-group-label">Total:</span>
+      <span class="currency-group-label">{{ t "common.total" }}:</span>
       <span class="currency-group-amount">{{ formatAmount .TotalFormatted }}</span>
     </div>
   </div>

@@ -92,7 +92,7 @@ func TestGetNewExchangeForm(t *testing.T) {
 	for _, want := range []string{
 		`name="source_amount"`, `name="destination_amount"`,
 		`name="source_account_id"`, `name="destination_account_id"`,
-		"Banesco VES", "Mercantil USD", "Implied rate",
+		"Banesco VES", "Mercantil USD", "Tasa implícita",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the form does not contain %q", want)

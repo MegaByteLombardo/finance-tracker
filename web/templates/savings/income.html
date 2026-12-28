@@ -1,0 +1,137 @@
+{{ define "content" }}
+{{ $d := .Detail }}
+{{ $view := . }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ if $d.Description }}{{ derefString $d.Description }}{{ else }}{{ t "common.income" }}{{ end }}</h1>
+    <p class="page-subtitle">{{ formatDate $d.Date }} · {{ $d.AccountName }} · {{ $d.CategoryName }} · {{ formatAmount $d.AmountFormatted }} {{ $d.CurrencyCode }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/savings" class="btn btn-secondary">{{ t "savings.back_to" }}</a>
+    <a href="/transactions/{{ $d.TransactionID }}/edit?return_to=/savings/incomes/{{ $d.TransactionID }}" class="btn btn-secondary">{{ t "savings.edit_tx" }}</a>
+  </div>
+</div>
+
+{{ with .Live }}{{ if .Valued }}
+<article class="card" id="confirm" style="margin-bottom: var(--space-6);">
+  <div class="card-header">
+    <h2 class="card-title">{{ t "savings.confirm_card_title" }}</h2>
+    <span class="badge {{ .BadgeClass }}">{{ savingsStatusLabel .Status .ConfirmationLabel .StatusLabel }}</span>
+  </div>
+  <div class="card-body">
+    <ul class="ledger">
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.col_suggested" }}</span><span class="ledger-figure">{{ formatAmount .SuggestedUSDFormatted }} USD</span></li>
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.confirmed" }}</span><span class="ledger-figure">{{ formatAmount .IncomeConfirmedFormatted }} USD</span><span class="ledger-sub">{{ t "savings.across_revisions" }}</span></li>
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.to_confirm" }}</span><span class="ledger-figure">{{ formatAmount .RemainingFormatted }} USD</span></li>
+    </ul>
+    {{ if .OverConfirmed }}
+    <div class="alert alert-warning" role="alert"><div>{{ tf "savings.over_conf_warn" (formatAmount .OverConfirmedFormatted) }}</div></div>
+    {{ end }}
+    {{ if .CanConfirm }}
+    {{ if $view.Fund.CanReserve }}
+    <form action="/savings/reserve" method="POST">
+      <input type="hidden" name="request_key" value="{{ $view.ConfirmKey }}">
+      <input type="hidden" name="income_id" value="{{ .IncomeTransactionID }}">
+      <input type="hidden" name="return" value="{{ $view.Return }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="confirm_account" class="form-label">{{ t "savings.backing_account" }}</label>
+          <select id="confirm_account" name="account_id" class="form-control">
+            {{ range $view.Fund.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} {{ t "savings.free_suffix" }}</option>{{ end }}{{ end }}
+          </select>
+        </div>
+        {{ if not $view.Distribution }}
+        <div class="form-group">
+          <label for="confirm_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+          <input type="text" id="confirm_amount" name="amount" class="form-control" inputmode="decimal" value="{{ .RemainingAmount }}" required>
+          <p class="form-help">{{ t "savings.confirm_partial_help" }}</p>
+        </div>
+        {{ end }}
+      </div>
+      {{ with $view.Distribution }}
+      <div class="savings-lines">
+        <p class="form-help">{{ t "savings.dist_help" }}</p>
+        {{ range . }}
+        <label class="savings-line">
+          <span>{{ if .GoalID }}{{ .GoalName }}{{ if .Capped }} <span class="badge badge-info">{{ t "savings.nearly_funded" }}</span>{{ end }}{{ else }}{{ t "savings.unassigned" }}{{ end }}</span>
+          <input type="hidden" name="line_goal" value="{{ with .GoalID }}{{ . }}{{ end }}">
+          <input type="text" name="line_amount" class="form-control" inputmode="decimal" value="{{ .Amount }}">
+        </label>
+        {{ end }}
+      </div>
+      {{ end }}
+      <details class="savings-exception">
+        <summary>{{ t "savings.exception_summary" }}</summary>
+        <label class="form-label"><input type="checkbox" name="exception" value="1"> {{ t "savings.exception_check" }}</label>
+        <input type="text" name="reason" class="form-control" maxlength="255" placeholder="{{ t "savings.exception_ph" }}">
+      </details>
+      <button type="submit" class="btn btn-primary">{{ t "savings.confirm_reserve_btn" }}</button>
+    </form>
+    {{ else }}
+    <p class="text-muted">{{ t "savings.no_free_usd" }}</p>
+    {{ end }}
+    {{ end }}
+  </div>
+</article>
+{{ end }}{{ end }}
+
+<div class="savings-split">
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.is_eligible_q" }}</h2></div>
+    <div class="card-body">
+      <p><span class="badge {{ if $d.Eligible }}badge-income{{ else }}badge-neutral{{ end }}">{{ if $d.Eligible }}{{ t "savings.eligible_badge" }}{{ else }}{{ t "savings.not_eligible_badge" }}{{ end }}</span> {{ $d.Reason }}</p>
+      {{ with $d.Override }}
+      <p class="text-muted">{{ tf "savings.override_active" (formatDate .UpdatedAt) .Reason }}</p>
+      {{ end }}
+      <form action="/savings/incomes/{{ $d.TransactionID }}/override" method="POST">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eligible" class="form-label">{{ t "savings.override_label" }}</label>
+            <select id="eligible" name="eligible" class="form-control">
+              <option value="0">{{ t "savings.override_exclude" }}</option>
+              <option value="1">{{ t "savings.override_include" }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reason" class="form-label">{{ t "common.reason" }}</label>
+            <input type="text" id="reason" name="reason" class="form-control" maxlength="255" required placeholder="{{ t "savings.override_ph" }}">
+          </div>
+        </div>
+        <p class="form-help">{{ t "savings.override_help" }}</p>
+        <button type="submit" class="btn btn-secondary">{{ t "savings.save_override" }}</button>
+      </form>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title">{{ t "savings.sug_history" }}</h2>
+      <span class="dash-section-meta">{{ t "savings.oldest_first" }}</span>
+    </div>
+    <div class="card-body">
+      {{ if not $d.Revisions }}
+      <p class="text-muted">{{ t "savings.never_had_sug" }}</p>
+      {{ else }}
+      <ul class="ledger">
+        {{ range $d.Revisions }}
+        <li class="ledger-row">
+          <span class="ledger-name">{{ t "savings.revision_cap" }} {{ .Revision }} <span class="badge {{ .BadgeClass }}">{{ savingsStatusLabel .Status .ConfirmationLabel .StatusLabel }}</span>
+            {{ if .RateChanged }}<span class="badge badge-info">{{ t "savings.rate_corrected" }}</span>{{ end }}</span>
+          <span class="ledger-figure">{{ if .Valued }}{{ formatAmount .SuggestedUSDFormatted }} USD{{ else }}—{{ end }}</span>
+          <span class="ledger-sub">
+            {{ formatAmount .IncomeAmountFormatted }} {{ .IncomeCurrencyCode }} · {{ formatDate .IncomeEffectiveDate }} · {{ .RateFormatted }}%
+            {{ if .Valued }}· {{ .MethodLabel }}{{ if .ShowUSDEquivalent }}: {{ formatAmount .IncomeUSDFormatted }} USD{{ end }}{{ end }}
+            {{ range .Legs }}<br>1 {{ .Pair }} = {{ .Rate }} ({{ .SourceLabel }}, {{ t "savings.value_date_short" }} {{ formatDate .EffectiveDate }}{{ if .Inverted }}, {{ t "dashboard.inverted_paren" }}{{ end }}){{ end }}
+            {{ if .PendingLabel }}<br>{{ savingsPendingLabel . }}{{ end }}
+            {{ if .StatusReason }}<br>{{ derefString .StatusReason }}{{ end }}
+          </span>
+          <span class="ledger-sub ledger-sub-right">{{ t "savings.created_short" }} {{ formatDate .CreatedAt }}{{ with .ValuedAt }}<br>{{ t "savings.valued_short" }} {{ formatDate . }}{{ end }}</span>
+        </li>
+        {{ end }}
+      </ul>
+      {{ end }}
+    </div>
+  </article>
+</div>
+{{ end }}

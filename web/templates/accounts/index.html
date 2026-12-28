@@ -1,34 +1,35 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Accounts</h1>
-    <p class="page-subtitle">Manage bank accounts, cash containers, and wallets</p>
+    <h1>{{ t "accounts.title" }}</h1>
+    <p class="page-subtitle">{{ t "accounts.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/accounts/new" class="btn btn-primary">+ New Account</a>
+    <a href="/cards/new" class="btn btn-secondary">{{ t "accounts.new_card_btn" }}</a>
+    <a href="/accounts/new" class="btn btn-primary">{{ t "accounts.new_btn" }}</a>
   </div>
 </div>
 
 {{ if not .Accounts }}
 <div class="empty-state">
   <div class="empty-state-icon">🏦</div>
-  <h3 class="empty-state-title">No accounts yet</h3>
-  <p class="empty-state-text">Create your first account to begin tracking financial transactions.</p>
-  <a href="/accounts/new" class="btn btn-primary">Create Account</a>
+  <h3 class="empty-state-title">{{ t "accounts.empty_title" }}</h3>
+  <p class="empty-state-text">{{ t "accounts.empty_text" }}</p>
+  <a href="/accounts/new" class="btn btn-primary">{{ t "accounts.create_btn" }}</a>
 </div>
 {{ else }}
 <div class="table-container">
   <table class="data-table">
     <thead>
       <tr>
-        <th>Account Name</th>
-        <th>Institution</th>
-        <th>Type</th>
-        <th>Subtype</th>
-        <th>Currency</th>
-        <th class="cell-right">Current Balance</th>
-        <th>Status</th>
-        <th class="cell-right">Actions</th>
+        <th>{{ t "accounts.col_name" }}</th>
+        <th>{{ t "common.institution" }}</th>
+        <th>{{ t "common.type" }}</th>
+        <th>{{ t "accounts.col_subtype" }}</th>
+        <th>{{ t "common.currency" }}</th>
+        <th class="cell-right">{{ t "accounts.col_balance" }}</th>
+        <th>{{ t "common.status" }}</th>
+        <th class="cell-right">{{ t "common.actions" }}</th>
       </tr>
     </thead>
     <tbody>
@@ -42,12 +43,12 @@
         </td>
         <td>
           <span class="badge {{ if eq .AccountType "BANK" }}badge-bank{{ else if eq .AccountType "CASH" }}badge-cash{{ else if eq .AccountType "WALLET" }}badge-wallet{{ else }}badge-other{{ end }}">
-            {{ .AccountType }}
+            {{ accountTypeLabel .AccountType }}
           </span>
         </td>
         <td>
           {{ if .AccountSubtype }}
-            <span class="badge badge-neutral">{{ derefSubtype .AccountSubtype }}</span>
+            <span class="badge badge-neutral">{{ accountSubtypeLabel (derefSubtype .AccountSubtype) }}</span>
           {{ else }}
             <span style="color: var(--text-subtle);">&mdash;</span>
           {{ end }}
@@ -61,30 +62,31 @@
           </span>
           {{ if .FutureMovementCount }}
           <div style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-sans);"
-               title="Movimientos con fecha posterior a hoy: existen, pero aún no forman parte del saldo.">
-            + {{ .FutureMovementCount }} {{ if eq .FutureMovementCount 1 }}movimiento futuro{{ else }}movimientos futuros{{ end }}
+               title="{{ t "accounts.future_title" }}">
+            + {{ .FutureMovementCount }} {{ if eq .FutureMovementCount 1 }}{{ t "accounts.future_one" }}{{ else }}{{ t "accounts.future_many" }}{{ end }}
           </div>
           {{ end }}
         </td>
         <td>
           {{ if .IsActive }}
-          <span class="badge badge-active">Active</span>
+          <span class="badge badge-active">{{ t "common.active" }}</span>
           {{ else if ne .BalanceMinor 0 }}
-          <span class="badge badge-warning" title="Archivar solo oculta la cuenta: su saldo sigue contando en el patrimonio.">Archived · con saldo</span>
+          <span class="badge badge-warning" title="{{ t "accounts.archived_bal_title" }}">{{ t "accounts.archived_with_bal" }}</span>
           {{ else }}
-          <span class="badge badge-inactive">Archived</span>
+          <span class="badge badge-inactive">{{ t "common.archived" }}</span>
           {{ end }}
         </td>
         <td class="cell-right">
-          <a href="/accounts/{{ .AccountID }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+          {{ if .AccountType.IsLiability }}<a href="/cards/{{ .AccountID }}" class="btn btn-sm btn-secondary">{{ t "accounts.card_btn" }}</a>{{ end }}
+          <a href="/accounts/{{ .AccountID }}/edit" class="btn btn-sm btn-secondary">{{ t "common.edit" }}</a>
           {{ if .IsActive }}
           <form action="/accounts/{{ .AccountID }}/archive" method="POST" style="display: inline;">
             <button type="submit" class="btn btn-sm btn-secondary"
-                    {{ if ne .BalanceMinor 0 }}title="Su saldo seguirá contando en el patrimonio neto."{{ end }}>Archive</button>
+                    {{ if ne .BalanceMinor 0 }}title="{{ t "accounts.archive_warn_title" }}"{{ end }}>{{ t "common.archive" }}</button>
           </form>
           {{ else }}
           <form action="/accounts/{{ .AccountID }}/restore" method="POST" style="display: inline;">
-            <button type="submit" class="btn btn-sm btn-secondary">Restore</button>
+            <button type="submit" class="btn btn-sm btn-secondary">{{ t "common.restore" }}</button>
           </form>
           {{ end }}
         </td>

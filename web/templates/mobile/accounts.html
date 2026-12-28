@@ -1,13 +1,10 @@
 {{ define "content" }}
 <div class="mobile-viewport-wrapper">
   <div class="mobile-device-container">
-    <!-- Area superior de safe area / status bar -->
     <div class="mobile-safe-top" aria-hidden="true"></div>
 
-    <!-- Header de Cuentas -->
     {{ template "accounts_header" .Header }}
 
-    <!-- Contenido desplazable verticalmente con listado de cuentas -->
     <main class="mobile-scrollable-content accounts-feed-scroll" id="main-mobile-content">
       {{ range .CurrencyGroups }}
         {{ template "accounts_currency_group" . }}
@@ -17,10 +14,10 @@
       <section class="mobile-section accounts-currency-group" aria-labelledby="archived-accounts-heading">
         <div class="currency-group-header">
           <div class="currency-group-badge-wrap">
-            <span id="archived-accounts-heading" class="currency-group-name">Archivadas</span>
+            <span id="archived-accounts-heading" class="currency-group-name">{{ t "common.archived_f_pl" }}</span>
           </div>
         </div>
-        <p class="net-worth-note">Ocultas para nuevos movimientos. Su saldo, si tienen, sigue contando en el patrimonio.</p>
+        <p class="net-worth-note">{{ t "mobile.archived_note" }}</p>
         <div class="accounts-group-cards" role="list">
           {{ range .Archived }}
             {{ template "account_card" . }}
@@ -30,13 +27,10 @@
       {{ end }}
     </main>
 
-    <!-- Botón flotante para nueva operación -->
     {{ template "floating_action_button" . }}
 
-    <!-- Navegación inferior fija (3 destinos) -->
     {{ template "bottom_navigation" .Navigation }}
 
-    <!-- Bottom sheet modal (Gasto, Ingreso, Transferencia) -->
     {{ template "new_operation_sheet" . }}
   </div>
 </div>

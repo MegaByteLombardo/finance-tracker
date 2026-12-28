@@ -241,10 +241,10 @@ func TestAnExchangeIsNotLabelledAnExpenseOnTheDashboard(t *testing.T) {
 	router := NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), fs.BuildServices(), DefaultConfig())
 	page := body(t, get(t, router, "/"))
 
-	if !strings.Contains(page, `<span class="badge badge-transfer">Exchange</span>`) {
+	if !strings.Contains(page, `<span class="badge badge-transfer">Cambio</span>`) {
 		t.Error("the exchange is not labelled as one")
 	}
-	if strings.Contains(page, `<span class="badge badge-expense">Expense</span>`) {
+	if strings.Contains(page, `<span class="badge badge-expense">Egreso</span>`) {
 		t.Error("an exchange is labelled as an expense")
 	}
 }
@@ -324,7 +324,7 @@ func TestTheAccountScreensMarkFutureMovementsAndArchivedBalances(t *testing.T) {
 	if _, err := (fakeAccountService{fs}).SetActive(ctx, id, false); err != nil {
 		t.Fatalf("archiving: %v", err)
 	}
-	if page := body(t, get(t, router, "/accounts")); !strings.Contains(page, "Archived · con saldo") {
+	if page := body(t, get(t, router, "/accounts")); !strings.Contains(page, "Archivada · con saldo") {
 		t.Error("an archived account holding money is not marked")
 	}
 }

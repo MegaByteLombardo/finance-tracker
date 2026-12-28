@@ -1,11 +1,11 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Edit Category</h1>
-    <p class="page-subtitle">Update category name</p>
+    <h1>{{ t "categories.edit_title" }}</h1>
+    <p class="page-subtitle">{{ t "categories.edit_subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/categories" class="btn btn-secondary">&larr; Back to Categories</a>
+    <a href="/categories" class="btn btn-secondary">&larr; {{ t "categories.back_to" }}</a>
   </div>
 </div>
 
@@ -19,14 +19,14 @@
   <form action="/categories/{{ .ID }}" method="POST">
     <div class="form-group">
       <label class="form-label" for="name">
-        Category Name <span class="required-indicator">*</span>
+        {{ t "categories.name_label" }} <span class="required-indicator">*</span>
       </label>
       <input type="text"
              class="form-control {{ if .HasError "name" }}is-invalid{{ end }}"
              id="name"
              name="name"
              value="{{ .Name }}"
-             placeholder="e.g. Salary, Groceries, Rent, Utilities"
+             placeholder="{{ t "categories.name_ph" }}"
              maxlength="80"
              required>
       {{ if .HasError "name" }}
@@ -36,21 +36,21 @@
 
     <div class="form-group">
       <label class="form-label">
-        Category Type (Read-only)
+        {{ t "categories.type_ro" }}
       </label>
       <div>
         <span class="badge {{ if eq .Type "INCOME" }}badge-income{{ else }}badge-expense{{ end }}" style="font-size: 0.875rem; padding: 4px 10px;">
-          {{ .Type }}
+          {{ if eq .Type "INCOME" }}{{ t "common.income" }}{{ else }}{{ t "common.expense" }}{{ end }}
         </span>
       </div>
       <div class="form-help" style="margin-top: var(--space-2);">
-        Category type is immutable. If this category was created with the wrong type, archive it and create a new category under the correct type.
+        {{ t "categories.type_ro_help" }}
       </div>
     </div>
 
     <div class="form-actions">
-      <a href="/categories" class="btn btn-secondary">Cancel</a>
-      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="/categories" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "common.save_changes" }}</button>
     </div>
   </form>
 </div>

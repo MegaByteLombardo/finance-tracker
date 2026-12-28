@@ -1,18 +1,16 @@
 {{ define "net_worth_history" }}
-{{/* The chart card has its own period (?chart=): its pills swap only this
-     section, so the figures above and below it keep the page's period. */}}
 <section id="mobile-history" class="mobile-section history-section" aria-labelledby="history-heading">
   <div class="section-top-bar">
-    <h2 id="history-heading" class="section-title">Evolución</h2>
+    <h2 id="history-heading" class="section-title">{{ t "mobile.evolution" }}</h2>
     {{ if .Available }}<span class="history-currency">{{ .CurrencyCode }}</span>{{ end }}
   </div>
   <div class="history-chart">
-    <nav class="history-periods" aria-label="Período de la gráfica">
+    <nav class="history-periods" aria-label="{{ t "dashboard.chart_period_aria" }}">
       {{ range .Periods }}
       <a href="{{ .URL }}" class="history-period{{ if .Active }} is-active{{ end }}"
          {{ if .Active }}aria-current="true"{{ end }}
          hx-get="{{ .URL }}" hx-select="#mobile-history" hx-target="#mobile-history"
-         hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+         hx-swap="outerHTML" hx-push-url="true">{{ presetLabel .Preset }}</a>
       {{ end }}
     </nav>
     {{ if .Available }}
@@ -21,29 +19,29 @@
       <span class="{{ if .Change.IsPositive }}is-income{{ else if .Change.IsNegative }}is-expense{{ end }}">
         {{ signedChange .Change }}{{ if .Change.Percent.Defined }} ({{ signedRatio .Change.Percent }}){{ end }}
       </span>
-      <span>en {{ .Preset.Description }}</span>
+      <span>{{ t "dashboard.in_period" }} {{ presetDesc .Preset }}</span>
       {{ else }}
-      <span>{{ .Change.UnavailableMessage }}</span>
+      <span>{{ changeUnavailable .Change }}</span>
       {{ end }}
     </p>
     <div class="lcd">{{ template "net_worth_chart" .Chart }}</div>
     {{ else }}
-    <p class="net-worth-note">{{ if .ErrorMessage }}{{ .ErrorMessage }}{{ else }}No se pudo calcular la evolución.{{ end }}</p>
+    <p class="net-worth-note">{{ if .ErrorMessage }}{{ .ErrorMessage }}{{ else }}{{ t "mobile.chart_error" }}{{ end }}</p>
     {{ end }}
   </div>
   {{ if .Available }}
   {{ if or .IncompleteDays .Gaps }}
   <p class="net-worth-note">
-    {{ if .IncompleteDays }}Faltan tasas para {{ .IncompleteDays }} {{ if eq .IncompleteDays 1 }}día{{ else }}días{{ end }}; se muestran como huecos.{{ end }}
-    {{ if .OpeningIncomplete }}Falta la tasa del día anterior al período, base de la variación.{{ end }}
-    {{ if not .Gaps }}<a href="/mobile/tasas">Cargar tasas</a>{{ end }}
+    {{ if .IncompleteDays }}{{ if eq .IncompleteDays 1 }}{{ t "mobile.gaps_note_one" }}{{ else }}{{ tf "mobile.gaps_note_many" .IncompleteDays }}{{ end }}{{ end }}
+    {{ if .OpeningIncomplete }}{{ t "mobile.opening_gap_note" }}{{ end }}
+    {{ if not .Gaps }}<a href="/mobile/tasas">{{ t "mobile.load_rates" }}</a>{{ end }}
   </p>
   {{ if .Gaps }}
   <ul class="net-worth-gaps">
     {{ range .Gaps }}
     <li>
-      {{ .PairLabel }}: {{ if .SingleDay }}{{ spanishDate .From }}{{ else }}{{ spanishDate .From }} – {{ spanishDate .To }}{{ end }}
-      · <a href="{{ .FormURL }}">Cargar</a>
+      {{ .PairLabel }}: {{ if .SingleDay }}{{ shortDate .From }}{{ else }}{{ shortDate .From }} – {{ shortDate .To }}{{ end }}
+      · <a href="{{ .FormURL }}">{{ t "mobile.load_btn" }}</a>
     </li>
     {{ end }}
   </ul>

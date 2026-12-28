@@ -5,17 +5,15 @@
 
     <main class="mobile-scrollable-content" id="main-mobile-content">
       <div style="margin-bottom: 4px;">
-        <a href="/mobile" class="section-link" aria-label="Volver a Inicio">
+        <a href="/mobile" class="section-link" aria-label="{{ t "mobile.nav_home" }}">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Inicio</span>
+          <span>{{ t "mobile.nav_home" }}</span>
         </a>
       </div>
 
-      <!-- Computed by internal/analytics, like the desktop recap. The selector and
-           the arrows swap only this block. -->
       <div id="mobile-recap">
         {{ if not .Available }}
         <p class="net-worth-incomplete" role="status">{{ .Error }}</p>
@@ -24,27 +22,27 @@
         {{ $base := $r.BaseCurrencyCode }}
 
         <header class="mobile-section">
-          <span class="section-eyebrow">Recap</span>
+          <span class="section-eyebrow">{{ t "recap.title" }}</span>
           <h1 class="section-title">
-            {{ $r.Title }}
-            {{ if $r.InProgress }}<span class="recap-badge">en curso</span>{{ end }}
+            {{ recapTitle $r }}
+            {{ if $r.InProgress }}<span class="recap-badge">{{ t "recap.in_progress_short" }}</span>{{ end }}
           </h1>
           <p class="section-note">
-            {{ spanishDate $r.PeriodFrom }} → {{ spanishDate $r.PeriodTo }}
-            {{ if $r.HasPrevious }}· vs. {{ spanishDate $r.PreviousFrom }} → {{ spanishDate $r.PreviousTo }}{{ end }}
+            {{ shortDate $r.PeriodFrom }} → {{ shortDate $r.PeriodTo }}
+            {{ if $r.HasPrevious }}· vs. {{ shortDate $r.PreviousFrom }} → {{ shortDate $r.PreviousTo }}{{ end }}
           </p>
-          <nav class="history-periods recap-mobile-nav" aria-label="Período del recap">
+          <nav class="history-periods recap-mobile-nav" aria-label="{{ t "recap.period_aria" }}">
             {{ if .Nav.EarlierURL }}
-            <a href="{{ .Nav.EarlierURL }}" class="history-period" aria-label="Período anterior"
+            <a href="{{ .Nav.EarlierURL }}" class="history-period" aria-label="{{ t "recap.prev_period_aria" }}"
                hx-get="{{ .Nav.EarlierURL }}" hx-select="#mobile-recap" hx-target="#mobile-recap" hx-swap="outerHTML" hx-push-url="true">&larr;</a>
             {{ end }}
-            {{ range .Nav.Granularities }}
-            <a href="{{ .URL }}" class="history-period{{ if .Active }} is-active{{ end }}"
-               {{ if .Active }}aria-current="true"{{ end }}
-               hx-get="{{ .URL }}" hx-select="#mobile-recap" hx-target="#mobile-recap" hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+            {{ range $i, $opt := .Nav.Granularities }}
+            <a href="{{ $opt.URL }}" class="history-period{{ if $opt.Active }} is-active{{ end }}"
+               {{ if $opt.Active }}aria-current="true"{{ end }}
+               hx-get="{{ $opt.URL }}" hx-select="#mobile-recap" hx-target="#mobile-recap" hx-swap="outerHTML" hx-push-url="true">{{ if eq $i 0 }}{{ t "recap.granularity.week" }}{{ else }}{{ t "recap.granularity.month" }}{{ end }}</a>
             {{ end }}
             {{ if .Nav.LaterURL }}
-            <a href="{{ .Nav.LaterURL }}" class="history-period" aria-label="Período siguiente"
+            <a href="{{ .Nav.LaterURL }}" class="history-period" aria-label="{{ t "recap.next_period_aria" }}"
                hx-get="{{ .Nav.LaterURL }}" hx-select="#mobile-recap" hx-target="#mobile-recap" hx-swap="outerHTML" hx-push-url="true">&rarr;</a>
             {{ end }}
           </nav>
@@ -52,23 +50,23 @@
 
         <section class="mobile-section" aria-labelledby="recap-nw-heading">
           <div class="section-top-bar">
-            <h2 id="recap-nw-heading" class="section-title">Patrimonio neto{{ template "help" ($r.Help "net-worth") }}</h2>
-            <span class="cashflow-period">al {{ spanishDate $r.PeriodTo }}</span>
+            <h2 id="recap-nw-heading" class="section-title">{{ t "dashboard.net_worth" }}{{ template "help" (recapHelp $r "net-worth") }}</h2>
+            <span class="cashflow-period">{{ t "mobile.recap_as_of" }} {{ shortDate $r.PeriodTo }}</span>
           </div>
           <div class="cashflow-cell lcd">
-            <span class="cashflow-label">Cierre{{ if not $r.Closing.Complete }} (parcial){{ end }}</span>
+            <span class="cashflow-label">{{ t "mobile.recap_closing" }}{{ if not $r.Closing.Complete }} ({{ t "common.partial" }}){{ end }}</span>
             <span class="cashflow-value" data-fit>{{ formatAmount $r.Closing.TotalFormatted }} {{ $base }}</span>
           </div>
           <p class="cashflow-footnote">
             {{ if $r.Change.Defined }}
             <span class="{{ if $r.Change.IsPositive }}is-income{{ else if $r.Change.IsNegative }}is-expense{{ end }}">{{ signedChange $r.Change }} {{ $base }} ({{ signedRatio $r.Change.Percent }})</span>
-            desde {{ formatAmount $r.Opening.TotalFormatted }} {{ $base }}
-            {{ else }}{{ $r.Change.UnavailableMessage }}{{ end }}
+            {{ t "mobile.recap_from" }} {{ formatAmount $r.Opening.TotalFormatted }} {{ $base }}
+            {{ else }}{{ changeUnavailable $r.Change }}{{ end }}
           </p>
           {{ with $r.MissingRates }}
           <ul class="net-worth-gaps">
             {{ range . }}
-            <li>{{ .PairLabel }}: {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }} sin tasa al {{ spanishDate .On }} · <a href="{{ .FormURL }}">Cargar</a></li>
+            <li>{{ .PairLabel }}: {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }} {{ tf "recap.no_rate_on" (shortDate .On) }} · <a href="{{ .FormURL }}">{{ t "mobile.load_btn" }}</a></li>
             {{ end }}
           </ul>
           {{ end }}
@@ -77,18 +75,18 @@
         <section class="mobile-section" aria-labelledby="recap-ind-heading">
           <div class="section-top-bar">
             <h2 id="recap-ind-heading" class="section-title">
-              {{ if $r.HasPrevious }}{{ $r.Summary.Improved }} de {{ $r.Summary.Total }} mejoraron{{ else }}Indicadores{{ end }}{{ template "help" ($r.Help "indicators") }}
+              {{ if $r.HasPrevious }}{{ tf "mobile.recap_ind_improved" $r.Summary.Improved $r.Summary.Total }}{{ else }}{{ t "recap.indicators" }}{{ end }}{{ template "help" (recapHelp $r "indicators") }}
             </h2>
           </div>
           <ul class="spending-list">
             {{ range $r.Indicators }}
             <li class="spending-row">
               <div class="spending-row-top">
-                <span class="spending-name">{{ .Label }}{{ template "help" ($r.IndicatorHelp .) }}</span>
-                <span class="recap-verdict-chip{{ if .Improved }} is-improved{{ else if .Worsened }} is-worsened{{ end }}">{{ .VerdictLabel }}</span>
+                <span class="spending-name">{{ indicatorLabel . }}{{ template "help" (recapIndicatorHelp $r .) }}</span>
+                <span class="recap-verdict-chip{{ if .Improved }} is-improved{{ else if .Worsened }} is-worsened{{ end }}">{{ indicatorVerdict . }}</span>
               </div>
               <div class="spending-row-bottom">
-                <span>{{ .Rule }}</span>
+                <span>{{ indicatorRule . }}</span>
                 <span>
                   {{ if .IsPoints }}
                     {{ if .Points.Defined }}{{ if .Points.IsPositive }}+{{ end }}{{ .Points.Formatted }} pts{{ else }}—{{ end }}
@@ -102,31 +100,31 @@
 
         <section class="mobile-section" aria-labelledby="recap-flow-heading">
           <div class="section-top-bar">
-            <h2 id="recap-flow-heading" class="section-title">Flujo de caja{{ template "help" ($r.Help "cash-flow") }}</h2>
-            <span class="cashflow-period">en {{ $base }}</span>
+            <h2 id="recap-flow-heading" class="section-title">{{ t "recap.help.cash_flow.title" }}{{ template "help" (recapHelp $r "cash-flow") }}</h2>
+            <span class="cashflow-period">{{ tf "dashboard.in_base" $base }}</span>
           </div>
           <div class="cashflow-grid">
             <div class="cashflow-cell lcd">
-              <span class="cashflow-label">Ingresos{{ template "help" ($r.Help "income") }}</span>
+              <span class="cashflow-label">{{ t "common.income_pl" }}{{ template "help" (recapHelp $r "income") }}</span>
               <span class="cashflow-value is-income" data-fit>{{ formatAmount $r.CashFlow.IncomeFormatted }}</span>
             </div>
             <div class="cashflow-cell lcd">
-              <span class="cashflow-label">Egresos{{ template "help" ($r.Help "expenses") }}</span>
+              <span class="cashflow-label">{{ t "common.expense_pl" }}{{ template "help" (recapHelp $r "expenses") }}</span>
               <span class="cashflow-value is-expense" data-fit>{{ formatAmount $r.CashFlow.ExpenseFormatted }}</span>
             </div>
             <div class="cashflow-cell lcd">
-              <span class="cashflow-label">Flujo neto{{ template "help" ($r.Help "net-cash-flow") }}</span>
+              <span class="cashflow-label">{{ t "dashboard.net_cash_flow" }}{{ template "help" (recapHelp $r "net-cash-flow") }}</span>
               <span data-fit class="cashflow-value {{ if isNegative $r.CashFlow.NetMinor }}is-expense{{ else }}is-income{{ end }}">{{ formatAmount $r.CashFlow.NetFormatted }}</span>
             </div>
             <div class="cashflow-cell lcd">
-              <span class="cashflow-label">Tasa de ahorro{{ template "help" ($r.Help "savings-rate") }}</span>
+              <span class="cashflow-label">{{ t "dashboard.savings_rate" }}{{ template "help" (recapHelp $r "savings-rate") }}</span>
               <span class="cashflow-value" data-fit>{{ ratio $r.CashFlow.SavingsRate }}</span>
             </div>
           </div>
           <div class="spending-meta">
-            <span>Gasto diario{{ template "help" ($r.Help "daily-expense") }} {{ formatAmount $r.ExpenseDailyAverageFormatted }}</span>
+            <span>{{ t "mobile.recap_daily" }}{{ template "help" (recapHelp $r "daily-expense") }} {{ formatAmount $r.ExpenseDailyAverageFormatted }}</span>
             {{ if $r.ExpenseDailyAverageChange.Defined }}
-            <span class="{{ if $r.ExpenseDailyAverageChange.IsPositive }}is-expense{{ else if $r.ExpenseDailyAverageChange.IsNegative }}is-income{{ end }}">{{ signedRatio $r.ExpenseDailyAverageChange.Percent }} vs. anterior</span>
+            <span class="{{ if $r.ExpenseDailyAverageChange.IsPositive }}is-expense{{ else if $r.ExpenseDailyAverageChange.IsNegative }}is-income{{ end }}">{{ signedRatio $r.ExpenseDailyAverageChange.Percent }} {{ t "mobile.recap_vs_prev" }}</span>
             {{ end }}
           </div>
           {{ with $r.MissingExpenses }}
@@ -134,9 +132,9 @@
             {{ range . }}
             <li>
               {{ .PairLabel }}: {{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}
-              ({{ if .Previous }}período anterior{{ else }}este período{{ end }}),
-              {{ if .SingleDay }}{{ spanishDate .From }}{{ else }}{{ spanishDate .From }} – {{ spanishDate .To }}{{ end }}
-              · <a href="{{ .FormURL }}">Cargar</a>
+              ({{ if .Previous }}{{ t "dashboard.previous_period" }}{{ else }}{{ t "recap.this_period" }}{{ end }}),
+              {{ if .SingleDay }}{{ shortDate .From }}{{ else }}{{ shortDate .From }} – {{ shortDate .To }}{{ end }}
+              · <a href="{{ .FormURL }}">{{ t "mobile.load_btn" }}</a>
             </li>
             {{ end }}
           </ul>
@@ -145,34 +143,39 @@
 
         <section class="mobile-section" aria-labelledby="recap-cat-heading">
           <div class="section-top-bar">
-            <h2 id="recap-cat-heading" class="section-title">Categorías de gasto{{ template "help" ($r.Help "expense-categories") }}</h2>
+            <h2 id="recap-cat-heading" class="section-title">{{ t "mobile.recap_cat_heading" }}{{ template "help" (recapHelp $r "expense-categories") }}</h2>
           </div>
           {{ if $r.CategoriesComparable }}
           <ul class="spending-list">
             {{ range $r.ExpenseCategories }}
             {{ if or .Rose .Fell }}
-            <li class="spending-row">
-              <div class="spending-row-top">
-                <span class="spending-name">{{ if .Rose }}▲{{ else }}▼{{ end }} {{ .CategoryName }}</span>
-                <span class="spending-amount {{ if .Rose }}is-expense{{ else }}is-income{{ end }}">{{ signedChange .Change }}</span>
-              </div>
-              <div class="spending-row-bottom">
-                <span>{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-                <span>{{ if .IsNew }}nueva{{ else if .IsGone }}sin gasto{{ else }}{{ signedRatio .Change.Percent }}{{ end }}</span>
-              </div>
+            {{ $url := $r.ExpenseCategoryURL . "/mobile/recap" }}
+            <li class="spending-row spending-row-has-link">
+              <a href="{{ $url }}" class="spending-row-link"
+                 hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+                 data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+                <div class="spending-row-top">
+                  <span class="spending-name">{{ if .Rose }}▲{{ else }}▼{{ end }} {{ .CategoryName }}</span>
+                  <span class="spending-amount {{ if .Rose }}is-expense{{ else }}is-income{{ end }}">{{ signedChange .Change }}<span class="spending-chevron" aria-hidden="true">&#8250;</span></span>
+                </div>
+                <div class="spending-row-bottom">
+                  <span>{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+                  <span>{{ if .IsNew }}{{ t "recap.badge_new" }}{{ else if .IsGone }}{{ t "recap.badge_no_expense" }}{{ else }}{{ signedRatio .Change.Percent }}{{ end }}</span>
+                </div>
+              </a>
             </li>
             {{ end }}
             {{ end }}
           </ul>
           {{ else }}
-          <p class="cashflow-footnote">Sin comparación disponible para este período.</p>
+          <p class="cashflow-footnote">{{ t "mobile.recap_no_comp" }}</p>
           {{ end }}
         </section>
 
         {{ if $r.Accounts }}
         <section class="mobile-section" aria-labelledby="recap-acc-heading">
           <div class="section-top-bar">
-            <h2 id="recap-acc-heading" class="section-title">Cuentas{{ template "help" ($r.Help "accounts") }}</h2>
+            <h2 id="recap-acc-heading" class="section-title">{{ t "nav.accounts" }}{{ template "help" (recapHelp $r "accounts") }}</h2>
           </div>
           <ul class="spending-list">
             {{ range $r.Accounts }}
@@ -183,7 +186,7 @@
               </div>
               <div class="spending-row-bottom">
                 <span>{{ formatAmount .OpeningFormatted }} → {{ formatAmount .ClosingFormatted }}</span>
-                <span>{{ if .BaseChange.Defined }}{{ signedChange .BaseChange }} {{ $base }}{{ else }}sin tasa{{ end }}</span>
+                <span>{{ if .BaseChange.Defined }}{{ signedChange .BaseChange }} {{ $base }}{{ else }}{{ t "common.no_rate" }}{{ end }}</span>
               </div>
             </li>
             {{ end }}
@@ -193,7 +196,7 @@
 
         <section class="mobile-section" aria-labelledby="recap-top-heading">
           <div class="section-top-bar">
-            <h2 id="recap-top-heading" class="section-title">Mayores gastos{{ template "help" ($r.Help "top-expenses") }}</h2>
+            <h2 id="recap-top-heading" class="section-title">{{ t "recap.top_expenses_short" }}{{ template "help" (recapHelp $r "top-expenses") }}</h2>
           </div>
           {{ if $r.TopExpenses }}
           <ul class="spending-list">
@@ -204,24 +207,21 @@
                 <span class="spending-amount">{{ formatAmount .BaseFormatted }} {{ $base }}</span>
               </div>
               <div class="spending-row-bottom">
-                <span>{{ spanishDate .Date }} · {{ .CategoryName }}</span>
+                <span>{{ shortDate .Date }} · {{ .CategoryName }}</span>
                 <span>{{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}</span>
               </div>
             </li>
             {{ end }}
           </ul>
           {{ else }}
-          <p class="cashflow-footnote">Sin egresos en el período.</p>
+          <p class="cashflow-footnote">{{ t "dashboard.no_expenses_period" }}</p>
           {{ end }}
           {{ if $r.UnvaluedExpenseCount }}
-          <p class="cashflow-footnote">{{ $r.UnvaluedExpenseCount }} sin tasa en su fecha: no se pueden ubicar en el ranking.</p>
+          <p class="cashflow-footnote">{{ tf "mobile.recap_unvalued" $r.UnvaluedExpenseCount }}</p>
           {{ end }}
         </section>
 
-        <p class="cashflow-footnote">
-          Semana de lunes a domingo; mes del 1 al último día. Un período en curso se compara con los mismos días del anterior.
-          Los indicadores aplican una regla fija; no son una recomendación.
-        </p>
+        <p class="cashflow-footnote">{{ t "mobile.recap_footer" }}</p>
         {{ end }}
       </div>
     </main>

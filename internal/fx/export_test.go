@@ -50,3 +50,12 @@ func ExportedSetProviderClock(p *BCVProvider, now func() time.Time) {
 func ExportedTryRefresh(ctx context.Context, s *Service) (RefreshResult, bool, error) {
 	return s.tryRefreshFromProvider(ctx)
 }
+
+// ExportedParseBCVDecimal exposes parseBCVDecimal for unit testing.
+func ExportedParseBCVDecimal(raw string) (string, error) {
+	d, err := parseBCVDecimal(raw)
+	if err != nil {
+		return "", err
+	}
+	return d.String(), nil
+}

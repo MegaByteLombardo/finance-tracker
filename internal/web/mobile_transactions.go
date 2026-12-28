@@ -52,11 +52,23 @@ type TransactionDateGroup struct {
 
 // mapMobileTransactionItem turns a domain TransactionView into a presentation MobileTransactionItem.
 func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
+	return mapMobileTransactionItemLang(tx, DefaultLang)
+}
+
+func mapMobileTransactionItemLang(tx TransactionView, lang Lang) MobileTransactionItem {
 	idStr := strconv.FormatInt(tx.ID, 10)
-	dateLabel := tx.EffectiveDate.Format("02 Jan")
+	dateLabel := fmt.Sprintf("%02d %s", tx.EffectiveDate.Day(), monthShort(lang, tx.EffectiveDate.Month()))
+	if lang == LangEN {
+		dateLabel = fmt.Sprintf("%s %02d", monthShort(lang, tx.EffectiveDate.Month()), tx.EffectiveDate.Day())
+	}
 
 	if tx.Type == TransactionTypeTransfer && tx.Transfer != nil {
 		merchant := "Transferencia interna"
+		catName := "Transferencia"
+		if lang == LangEN {
+			merchant = "Internal transfer"
+			catName = "Transfer"
+		}
 		if tx.Description != nil && *tx.Description != "" {
 			merchant = *tx.Description
 		}
@@ -65,7 +77,7 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 			ID:              idStr,
 			Merchant:        merchant,
 			AccountName:     accountName,
-			CategoryName:    "Transferencia",
+			CategoryName:    catName,
 			DateLabel:       dateLabel,
 			AmountFormatted: formatAmountString(tx.Transfer.AmountFormatted) + " " + tx.CurrencyCode,
 			Type:            "TRANSFER",
@@ -75,14 +87,14 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 		}
 	}
 
-	// A currency exchange carries TWO amounts in two currencies, so it fills both
-	// amount fields. Neither one alone is "the amount": one is what was
-	// delivered and the other what was received, and there is no conversion
-	// between them that this application would be entitled to perform.
 	if tx.Type == TransactionTypeFXExchange && tx.Exchange != nil {
 		detail := tx.Exchange
 
-		merchant := exchangeHeadline(detail)
+		merchant := exchangeHeadlineLang(detail, lang)
+		catName := "Cambio de divisas"
+		if lang == LangEN {
+			catName = "Currency exchange"
+		}
 		if tx.Description != nil && *tx.Description != "" {
 			merchant = *tx.Description
 		}
@@ -91,7 +103,7 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 			ID:              idStr,
 			Merchant:        merchant,
 			AccountName:     detail.SourceAccountName + " → " + detail.DestinationAccountName,
-			CategoryName:    "Cambio de divisas",
+			CategoryName:    catName,
 			DateLabel:       dateLabel,
 			AmountFormatted: "- " + formatAmountString(detail.SourceAmountFormatted) + " " + detail.SourceCurrencyCode,
 			SecondaryAmountFormatted: "+ " + formatAmountString(detail.DestinationAmountFormatted) +
@@ -105,13 +117,13 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 	}
 
 	if tx.Type == TransactionTypeIncome {
-		merchant := "Ingreso"
+		merchant := T(lang, "common.income")
 		if tx.Description != nil && *tx.Description != "" {
 			merchant = *tx.Description
 		} else if tx.CategoryName != nil {
 			merchant = *tx.CategoryName
 		}
-		catName := "Ingreso"
+		catName := T(lang, "common.income")
 		if tx.CategoryName != nil {
 			catName = *tx.CategoryName
 		}
@@ -132,13 +144,13 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 	}
 
 	if tx.Type == TransactionTypeExpense {
-		merchant := "Gasto"
+		merchant := T(lang, "common.expense")
 		if tx.Description != nil && *tx.Description != "" {
 			merchant = *tx.Description
 		} else if tx.CategoryName != nil {
 			merchant = *tx.CategoryName
 		}
-		catName := "Gasto"
+		catName := T(lang, "common.expense")
 		if tx.CategoryName != nil {
 			catName = *tx.CategoryName
 		}
@@ -159,11 +171,17 @@ func mapMobileTransactionItem(tx TransactionView) MobileTransactionItem {
 	}
 
 	// OPENING_BALANCE
+	openingMerchant := "Saldo inicial"
+	openingCat := "Apertura"
+	if lang == LangEN {
+		openingMerchant = "Opening balance"
+		openingCat = "Opening"
+	}
 	return MobileTransactionItem{
 		ID:              idStr,
-		Merchant:        "Saldo inicial",
+		Merchant:        openingMerchant,
 		AccountName:     tx.AccountName,
-		CategoryName:    "Apertura",
+		CategoryName:    openingCat,
 		DateLabel:       dateLabel,
 		AmountFormatted: formatAmountString(tx.AmountFormatted) + " " + tx.CurrencyCode,
 		Type:            "OPENING_BALANCE",
@@ -185,23 +203,24 @@ func handleMobileTransactions(logger *slog.Logger, renderer *Renderer, svcs *Ser
 			return
 		}
 
+		lang := LangFromRequest(r)
 		now := time.Now().In(economicLocation)
-		monthName := spanishMonths[now.Month()]
-		if len(monthName) > 0 {
-			monthName = strings.ToUpper(monthName[:1]) + monthName[1:]
+		mName := monthName(lang, now.Month())
+		if len(mName) > 0 {
+			mName = strings.ToUpper(mName[:1]) + mName[1:]
 		}
-		currentPeriod := fmt.Sprintf("%s %d", monthName, now.Year())
+		currentPeriod := fmt.Sprintf("%s %d", mName, now.Year())
 
 		// Group by date heading
 		var dateGroupHeadings []string
 		itemsByHeading := make(map[string][]MobileTransactionItem)
 
 		for _, tx := range txs {
-			heading := formatDateHeadingSpanish(tx.EffectiveDate)
+			heading := formatDateHeading(lang, tx.EffectiveDate)
 			if _, exists := itemsByHeading[heading]; !exists {
 				dateGroupHeadings = append(dateGroupHeadings, heading)
 			}
-			mItem := mapMobileTransactionItem(tx)
+			mItem := mapMobileTransactionItemLang(tx, lang)
 			itemsByHeading[heading] = append(itemsByHeading[heading], mItem)
 		}
 
@@ -221,9 +240,13 @@ func handleMobileTransactions(logger *slog.Logger, renderer *Renderer, svcs *Ser
 		summary := TransactionsSummaryView{}
 		if cf, cerr := svcs.Analytics.MonthToDateCashFlow(ctx); cerr != nil {
 			logger.Error("computing the month's cash flow", slog.Any("error", cerr))
-			summary.ErrorMessage = "No se pudo calcular el flujo del mes."
+			if lang == LangEN {
+				summary.ErrorMessage = "Could not calculate the month's cash flow."
+			} else {
+				summary.ErrorMessage = "No se pudo calcular el flujo del mes."
+			}
 		} else {
-			summary = toTransactionsSummary(cf)
+			summary = toTransactionsSummaryLang(cf, lang)
 		}
 
 		data := MobileTransactionsPageView{
@@ -300,6 +323,10 @@ func DefaultMobileTransactionsMockData() MobileTransactionsPageView {
 
 // toTransactionsSummary carries the month's cash flow into the summary card.
 func toTransactionsSummary(cf CashFlow) TransactionsSummaryView {
+	return toTransactionsSummaryLang(cf, DefaultLang)
+}
+
+func toTransactionsSummaryLang(cf CashFlow, lang Lang) TransactionsSummaryView {
 	view := TransactionsSummaryView{
 		Available:        true,
 		IncomeFormatted:  cf.IncomeFormatted,
@@ -312,19 +339,32 @@ func toTransactionsSummary(cf CashFlow) TransactionsSummaryView {
 		for _, m := range cf.Missing {
 			codes = append(codes, m.CurrencyCode)
 		}
-		view.MissingMessage = "Sin tasa para valorar movimientos en " + strings.Join(codes, ", ") +
-			"; no están incluidos en estos totales."
+		if lang == LangEN {
+			view.MissingMessage = "Missing rate to value movements in " + strings.Join(codes, ", ") +
+				"; they are excluded from these totals."
+		} else {
+			view.MissingMessage = "Sin tasa para valorar movimientos en " + strings.Join(codes, ", ") +
+				"; no están incluidos en estos totales."
+		}
 	}
 	return view
 }
 
-// exchangeHeadline names an exchange in Spanish, the way the mobile interface
-// speaks.
-//
-// It is PRESENTATION ONLY: the ledger stores one type, FX_EXCHANGE, and which
-// currency was bought is simply which one was the destination. There is no
-// BUY_USD and no SELL_USD anywhere below the interface.
 func exchangeHeadline(d *ExchangeDetail) string {
+	return exchangeHeadlineLang(d, DefaultLang)
+}
+
+func exchangeHeadlineLang(d *ExchangeDetail, lang Lang) string {
+	if lang == LangEN {
+		switch {
+		case d.IsPurchaseOf("USD"):
+			return "Bought USD"
+		case d.IsSaleOf("USD"):
+			return "Sold USD"
+		default:
+			return "Exchange " + d.SourceCurrencyCode + " → " + d.DestinationCurrencyCode
+		}
+	}
 	switch {
 	case d.IsPurchaseOf("USD"):
 		return "Compra de USD"

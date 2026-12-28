@@ -1,0 +1,110 @@
+{{ define "content" }}
+{{ $c := .Card }}
+{{ $s := .Standing }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ tf "cards.pay_page_title" $c.Name }}</h1>
+    <p class="page-subtitle">{{ tf "cards.pay_page_sub" $c.CurrencyCode }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">&larr; {{ t "cards.back_to_card" }}</a>
+  </div>
+</div>
+
+<section class="card dash-section payment-due" aria-labelledby="payment-due-title">
+  <div class="card-header"><h2 id="payment-due-title" class="card-title">{{ t "cards.bank_asks" }}</h2></div>
+  <div class="card-body">
+    {{ if $s.HasCurrent }}
+    <p class="text-muted">
+      {{ tf "cards.current_stmt_line" (formatDate $s.Current.ClosingDate) }}{{ if not $s.Current.Registered }}{{ t "cards.calculated_not_reg" }}{{ end }}.
+      {{ if $s.Current.DueDate }}{{ tf "cards.due_on" (formatDate (derefTime $s.Current.DueDate)) }}{{ if $s.Current.DueEstimated }}{{ t "cards.estimated_paren" }}{{ end }}.{{ else }}{{ t "cards.due_unknown" }}: {{ t "cards.due_unknown_note" }}.{{ end }}
+    </p>
+    {{ else }}
+    <p class="text-muted">{{ t "cards.all_prepaid" }}</p>
+    {{ end }}
+    {{ if .Suggestions }}
+    <div class="payment-suggestions">
+      {{ range .Suggestions }}
+      <button type="button" class="btn btn-secondary payment-suggestion" data-fill-amount="{{ .Amount }}" title="{{ .Hint }}">
+        <span>{{ .Label }}</span>
+        <strong class="font-mono" data-fit>{{ formatAmount .Amount }} {{ $c.CurrencyCode }}</strong>
+      </button>
+      {{ end }}
+    </div>
+    <p class="form-help">{{ t "cards.suggestion_help" }}</p>
+    {{ else }}
+    <p class="text-muted">{{ t "cards.no_suggestions" }}</p>
+    {{ end }}
+  </div>
+</section>
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+  {{ if .HasError "savings" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "savings" }}{{ t "cards.savings_pay_err" }}</div></div>
+  {{ end }}
+
+  <form action="/cards/{{ $c.AccountID }}/payments" method="POST" id="card-payment-form" data-card-currency="{{ $c.CurrencyCode }}">
+    <input type="hidden" name="request_key" value="{{ .RequestKey }}">
+
+    <div class="form-group">
+      <label class="form-label" for="source_account_id">{{ t "cards.pay_from" }} <span class="required-indicator">*</span></label>
+      <select class="form-control {{ if .HasError "source_account_id" }}is-invalid{{ end }}" id="source_account_id" name="source_account_id" required>
+        <option value="">{{ t "common.select_account" }}</option>
+        {{ range .Sources }}
+        <option value="{{ .ID }}" data-currency="{{ .CurrencyCode }}" data-minor-unit="{{ .MinorUnit }}" {{ if eq $.SourceAccountID .ID }}selected{{ end }}>
+          {{ .Name }} ({{ .CurrencyCode }}){{ if .Institution }} &middot; {{ derefString .Institution }}{{ end }}
+        </option>
+        {{ end }}
+      </select>
+      {{ if .HasError "source_account_id" }}<div class="form-error">{{ .Error "source_account_id" }}</div>{{ end }}
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="amount">{{ tf "cards.card_receives" $c.CurrencyCode }} <span class="required-indicator">*</span></label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "amount" }}is-invalid{{ end }}"
+               id="amount" name="amount" value="{{ .Amount }}" placeholder="0.00" required
+               data-type="currency" data-minor-unit="{{ $c.MinorUnit }}" autocomplete="off">
+        {{ if .HasError "amount" }}<div class="form-error">{{ .Error "amount" }}</div>{{ end }}
+      </div>
+      <div class="form-group" id="source-amount-group" {{ if not .NeedsSourceAmount }}hidden{{ end }}>
+        <label class="form-label" for="source_amount">{{ t "cards.debited_from" }} (<span id="source-currency-badge">{{ .SourceCurrency }}</span>) <span class="required-indicator">*</span></label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "source_amount" }}is-invalid{{ end }}"
+               id="source_amount" name="source_amount" value="{{ .SourceAmount }}" placeholder="0.00"
+               data-type="currency" data-minor-unit-from="source_account_id" autocomplete="off">
+        {{ if .HasError "source_amount" }}<div class="form-error">{{ .Error "source_amount" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.fx_pay_help" }}</div>
+      </div>
+    </div>
+
+    <div id="savings-impact-container"
+         hx-get="/savings/impact?type=CARD_PAYMENT"
+         hx-trigger="load, change from:#source_account_id, keyup changed delay:500ms from:#amount, keyup changed delay:500ms from:#source_amount"
+         hx-include="closest form"
+         hx-swap="innerHTML"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="effective_date">{{ t "cards.pay_date" }} <span class="required-indicator">*</span></label>
+        <input type="date" class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
+               id="effective_date" name="effective_date" value="{{ .EffectiveDate }}" required>
+        {{ if .HasError "effective_date" }}<div class="form-error">{{ .Error "effective_date" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.pay_date_help" }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="description">{{ t "common.description" }}</label>
+        <input type="text" class="form-control" id="description" name="description" value="{{ .Description }}" maxlength="255">
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "cards.submit_payment" }}</button>
+    </div>
+  </form>
+</div>
+<script src="/static/js/card_payment.js" defer></script>
+{{ end }}

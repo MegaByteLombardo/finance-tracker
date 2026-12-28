@@ -1,0 +1,78 @@
+{{ define "content" }}
+{{ $c := .Card }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ tf "cards.idx_title" $c.Name }}</h1>
+    <p class="page-subtitle">{{ t "cards.idx_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">&larr; {{ t "cards.back_to_card" }}</a>
+  </div>
+</div>
+
+{{ if ne $c.Denomination "INDEXED" }}
+<div class="alert alert-warning" role="alert">
+  <div>{{ t "cards.idx_nominal_warn" }} <a href="/cards/{{ $c.AccountID }}/edit">{{ t "cards.terms_btn" }}</a></div>
+</div>
+{{ end }}
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+
+  <p class="form-help" style="margin-bottom: var(--space-4);">
+    {{ t "cards.idx_current_ref" }} <strong>{{ formatAmount $c.DebtFormatted }} {{ $c.CurrencyCode }}</strong>
+    {{ if $c.HasLimit }} · {{ lower (t "cards.limit_label") }} <strong>{{ formatAmount $c.CreditLimitFormatted }} {{ $c.CurrencyCode }}</strong>{{ else }} · {{ lower (t "cards.limit_unknown") }}{{ end }}.
+  </p>
+
+  <form action="/cards/{{ $c.AccountID }}/index-adjustment" method="POST">
+    <input type="hidden" name="request_key" value="{{ .RequestKey }}">
+
+    <div class="form-group">
+      <label class="form-label" for="effective_date">{{ t "common.effective_date" }} <span class="required-indicator">*</span></label>
+      <input type="date" class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
+             id="effective_date" name="effective_date" value="{{ .EffectiveDate }}" required>
+      {{ if .HasError "effective_date" }}<div class="form-error">{{ .Error "effective_date" }}</div>{{ end }}
+    </div>
+
+    <h2 class="form-section-title">{{ t "cards.idx_sec1" }}</h2>
+    <div class="form-group">
+      <label class="form-label" for="new_limit">{{ tf "cards.idx_new_limit" $c.CurrencyCode }}</label>
+      <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "new_limit" }}is-invalid{{ end }}"
+             id="new_limit" name="new_limit" value="{{ .NewLimit }}" placeholder="{{ t "cards.idx_new_limit_ph" }}"
+             data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      {{ if .HasError "new_limit" }}<div class="form-error">{{ .Error "new_limit" }}</div>{{ end }}
+      <div class="form-help">{{ t "cards.idx_new_limit_help" }}</div>
+    </div>
+
+    <h2 class="form-section-title">{{ t "cards.idx_sec2" }}</h2>
+    <div class="form-group">
+      <label class="form-label" for="debt_mode">{{ t "cards.idx_debt_mode" }}</label>
+      <select class="form-control" id="debt_mode" name="debt_mode">
+        <option value="NEW_DEBT" {{ if ne .DebtMode "DELTA" }}selected{{ end }}>{{ t "cards.idx_mode_new" }}</option>
+        <option value="DELTA" {{ if eq .DebtMode "DELTA" }}selected{{ end }}>{{ t "cards.idx_mode_delta" }}</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="debt_amount">{{ tf "cards.idx_debt_amount" $c.CurrencyCode }}</label>
+      <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "debt_amount" }}is-invalid{{ end }}"
+             id="debt_amount" name="debt_amount" value="{{ .DebtAmount }}" placeholder="{{ t "cards.idx_debt_ph" }}" autocomplete="off">
+      {{ if .HasError "debt_amount" }}<div class="form-error">{{ .Error "debt_amount" }}</div>{{ end }}
+      <div class="form-help">{{ t "cards.idx_debt_help" }}</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="notes">{{ t "common.note" }}</label>
+      <input type="text" class="form-control" id="notes" name="notes" value="{{ .Notes }}" maxlength="255"
+             placeholder="{{ t "cards.idx_notes_ph" }}">
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ $c.AccountID }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "cards.idx_save" }}</button>
+    </div>
+  </form>
+</div>
+{{ end }}

@@ -1,6 +1,6 @@
 {{ define "net_worth_summary" }}
 <section class="mobile-section net-worth-section" aria-labelledby="net-worth-heading">
-  <span id="net-worth-heading" class="section-eyebrow">Patrimonio neto</span>
+  <span id="net-worth-heading" class="section-eyebrow">{{ t "dashboard.net_worth" }}</span>
   <div class="net-worth-main lcd">
     <span class="net-worth-amount" data-fit>{{ formatAmount .AmountFormatted }}</span>
   </div>
@@ -12,29 +12,29 @@
       <span class="net-worth-change-period">{{ .PeriodDescription }}</span>
     </p>
     {{ else }}
-    <p class="net-worth-change net-worth-change-na">{{ .Change.UnavailableMessage }}</p>
+    <p class="net-worth-change net-worth-change-na">{{ changeUnavailable .Change }}</p>
     {{ end }}
   {{ end }}
   <div class="net-worth-meta">
     <span class="net-worth-base-tag">{{ .CurrencyLabel }}</span>
     {{ if .RatesAsOf }}
-    <span class="net-worth-rates-asof">Tasas al {{ .RatesAsOf }}</span>
+    <span class="net-worth-rates-asof">{{ t "dashboard.rates_as_of" }} {{ .RatesAsOf }}</span>
     {{ end }}
   </div>
   {{ if not .Complete }}
   <p class="net-worth-incomplete" role="status">
     {{ .IncompleteMessage }}
-    <a href="/mobile/tasas">Agregar tasa</a>
+    <a href="/mobile/tasas">{{ t "dashboard.add_rate" }}</a>
   </p>
   {{ end }}
   {{ if .ArchivedWithBalance }}
   <p class="net-worth-incomplete" role="status">
-    {{ .ArchivedWithBalance }} {{ if eq .ArchivedWithBalance 1 }}cuenta archivada conserva{{ else }}cuentas archivadas conservan{{ end }} saldo y sigue{{ if ne .ArchivedWithBalance 1 }}n{{ end }} contando.
+    {{ if eq .ArchivedWithBalance 1 }}{{ t "mobile.arch_bal_one" }}{{ else }}{{ tf "mobile.arch_bal_many" .ArchivedWithBalance }}{{ end }}
   </p>
   {{ end }}
   {{ if .FutureMovementCount }}
   <p class="net-worth-note">
-    {{ .FutureMovementCount }} {{ if eq .FutureMovementCount 1 }}movimiento futuro aún no cuenta{{ else }}movimientos futuros aún no cuentan{{ end }}.
+    {{ if eq .FutureMovementCount 1 }}{{ t "mobile.future_nw_one" }}{{ else }}{{ tf "mobile.future_nw_many" .FutureMovementCount }}{{ end }}
   </p>
   {{ end }}
 </section>

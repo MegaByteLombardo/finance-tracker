@@ -1,19 +1,17 @@
 {{ define "bottom_navigation" }}
-<nav class="bottom-nav-bar" aria-label="Navegación principal">
+<nav class="bottom-nav-bar" aria-label="{{ t "mobile.nav_aria" }}">
   <div class="bottom-nav-track">
-    <!-- Destino 1: Inicio -->
-    <a href="/mobile" class="nav-tab {{ if eq .ActiveTab "inicio" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "inicio" }}page{{ else }}false{{ end }}" aria-label="Ir a Inicio">
+    <a href="/mobile" class="nav-tab {{ if eq .ActiveTab "inicio" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "inicio" }}page{{ else }}false{{ end }}" aria-label="{{ tf "mobile.go_to" (t "mobile.nav_home") }}">
       <div class="nav-tab-icon-wrap" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="{{ if eq .ActiveTab "inicio" }}currentColor{{ else }}none{{ end }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
       </div>
-      <span class="nav-tab-label">Inicio</span>
+      <span class="nav-tab-label">{{ t "mobile.nav_home" }}</span>
     </a>
 
-    <!-- Destino 2: Movimientos -->
-    <a href="/mobile/movimientos" class="nav-tab {{ if eq .ActiveTab "movimientos" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "movimientos" }}page{{ else }}false{{ end }}" aria-label="Ir a Movimientos">
+    <a href="/mobile/movimientos" class="nav-tab {{ if eq .ActiveTab "movimientos" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "movimientos" }}page{{ else }}false{{ end }}" aria-label="{{ tf "mobile.go_to" (t "mobile.nav_tx") }}">
       <div class="nav-tab-icon-wrap" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="8" y1="6" x2="21" y2="6"></line>
@@ -24,11 +22,10 @@
           <line x1="3" y1="18" x2="3.01" y2="18"></line>
         </svg>
       </div>
-      <span class="nav-tab-label">Movimientos</span>
+      <span class="nav-tab-label">{{ t "mobile.nav_tx" }}</span>
     </a>
 
-    <!-- Destino 3: Cuentas -->
-    <a href="/mobile/cuentas" class="nav-tab {{ if eq .ActiveTab "cuentas" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "cuentas" }}page{{ else }}false{{ end }}" aria-label="Ir a Cuentas">
+    <a href="/mobile/cuentas" class="nav-tab {{ if eq .ActiveTab "cuentas" }}nav-tab-active{{ end }}" aria-current="{{ if eq .ActiveTab "cuentas" }}page{{ else }}false{{ end }}" aria-label="{{ tf "mobile.go_to" (t "mobile.nav_accounts") }}">
       <div class="nav-tab-icon-wrap" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"></path>
@@ -36,18 +33,17 @@
           <path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4h-4z"></path>
         </svg>
       </div>
-      <span class="nav-tab-label">Cuentas</span>
+      <span class="nav-tab-label">{{ t "mobile.nav_accounts" }}</span>
     </a>
 
-    <!-- Destino 4: Ajustes -->
-    <a href="/mobile/configuracion" class="nav-tab {{ if or (eq .ActiveTab "configuracion") (eq .ActiveTab "tasas") }}nav-tab-active{{ end }}" aria-current="{{ if or (eq .ActiveTab "configuracion") (eq .ActiveTab "tasas") }}page{{ else }}false{{ end }}" aria-label="Ir a Configuración">
+    <a href="/mobile/configuracion" class="nav-tab {{ if or (eq .ActiveTab "configuracion") (eq .ActiveTab "tasas") }}nav-tab-active{{ end }}" aria-current="{{ if or (eq .ActiveTab "configuracion") (eq .ActiveTab "tasas") }}page{{ else }}false{{ end }}" aria-label="{{ tf "mobile.go_to" (t "mobile.nav_settings") }}">
       <div class="nav-tab-icon-wrap" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
       </div>
-      <span class="nav-tab-label">Ajustes</span>
+      <span class="nav-tab-label">{{ t "mobile.nav_settings" }}</span>
     </a>
   </div>
 </nav>

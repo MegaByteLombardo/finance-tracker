@@ -1,89 +1,82 @@
 {{ define "content" }}
 <div class="page-header">
   <div class="page-title-group">
-    <h1>Recap</h1>
-    <p class="page-subtitle">Tu semana o tu mes frente al anterior: patrimonio, flujo de caja, categorías y cuentas</p>
+    <h1>{{ t "recap.title" }}</h1>
+    <p class="page-subtitle">{{ t "recap.subtitle" }}</p>
   </div>
   <div class="page-actions">
-    <a href="/" class="btn btn-secondary">Dashboard</a>
+    <a href="/" class="btn btn-secondary">{{ t "nav.dashboard" }}</a>
   </div>
 </div>
 
-<!-- Everything in this block is computed by internal/analytics on every request
-     (docs/m6.5-contract.md). Nothing is stored, and nothing here compares or adds
-     anything: the directions and verdicts arrive decided. The selector and the
-     arrows swap only this block (htmx selects it out of the full page), so a deep
-     link renders exactly what a click does. -->
 <div id="recap" class="dash recap">
   {{ if not .Available }}
   <div class="alert alert-warning" role="alert">{{ .Error }}</div>
   {{ else }}
   {{ $r := .Recap }}
   {{ $base := $r.BaseCurrencyCode }}
-  {{ $noun := $r.Granularity.Noun }}
 
-  <nav class="recap-nav" aria-label="Período del recap">
+  <nav class="recap-nav" aria-label="{{ t "recap.period_aria" }}">
     <span class="dash-period-keys">
-      {{ range .Nav.Granularities }}
-      <a href="{{ .URL }}" class="dash-period{{ if .Active }} is-active{{ end }}"
-         {{ if .Active }}aria-current="true"{{ end }}
-         hx-get="{{ .URL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+      {{ range $i, $opt := .Nav.Granularities }}
+      <a href="{{ $opt.URL }}" class="dash-period{{ if $opt.Active }} is-active{{ end }}"
+         {{ if $opt.Active }}aria-current="true"{{ end }}
+         hx-get="{{ $opt.URL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">{{ if eq $i 0 }}{{ t "recap.granularity.week" }}{{ else }}{{ t "recap.granularity.month" }}{{ end }}</a>
       {{ end }}
     </span>
     <span class="dash-period-keys recap-steps">
       {{ if .Nav.EarlierURL }}
-      <a href="{{ .Nav.EarlierURL }}" class="dash-period" aria-label="Período anterior"
+      <a href="{{ .Nav.EarlierURL }}" class="dash-period" aria-label="{{ t "recap.prev_period_aria" }}"
          hx-get="{{ .Nav.EarlierURL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">&larr;</a>
       {{ else }}<span class="dash-period is-disabled" aria-hidden="true">&larr;</span>{{ end }}
       {{ if .Nav.LaterURL }}
-      <a href="{{ .Nav.LaterURL }}" class="dash-period" aria-label="Período siguiente"
+      <a href="{{ .Nav.LaterURL }}" class="dash-period" aria-label="{{ t "recap.next_period_aria" }}"
          hx-get="{{ .Nav.LaterURL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">&rarr;</a>
       {{ else }}<span class="dash-period is-disabled" aria-hidden="true">&rarr;</span>{{ end }}
       {{ if not $r.InProgress }}
       <a href="{{ .Nav.LatestURL }}" class="dash-period"
-         hx-get="{{ .Nav.LatestURL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">En curso</a>
+         hx-get="{{ .Nav.LatestURL }}" hx-select="#recap" hx-target="#recap" hx-swap="outerHTML" hx-push-url="true">{{ t "recap.in_progress_btn" }}</a>
       {{ end }}
     </span>
   </nav>
 
   <header class="recap-head">
     <h2 class="recap-title">
-      {{ $r.Title }}
-      {{ if $r.InProgress }}<span class="badge badge-warning">en curso · parcial</span>{{ end }}
+      {{ recapTitle $r }}
+      {{ if $r.InProgress }}<span class="badge badge-warning">{{ t "recap.in_progress_badge" }}</span>{{ end }}
     </h2>
     <p class="dash-period-range">
-      {{ spanishDate $r.PeriodFrom }} → {{ spanishDate $r.PeriodTo }}
-      {{ if $r.HasPrevious }}· comparado con {{ spanishDate $r.PreviousFrom }} → {{ spanishDate $r.PreviousTo }}{{ end }}
-      {{ if $r.InProgress }}· el período anterior se corta en los mismos días, para comparar igual con igual{{ end }}
+      {{ shortDate $r.PeriodFrom }} → {{ shortDate $r.PeriodTo }}
+      {{ if $r.HasPrevious }}· {{ t "dashboard.compared_with" }} {{ shortDate $r.PreviousFrom }} → {{ shortDate $r.PreviousTo }}{{ end }}
+      {{ if $r.InProgress }}· {{ t "recap.in_progress_note" }}{{ end }}
     </p>
   </header>
 
-  <!-- Row 1: where the net worth stands, and the four indicators -->
-  <section class="dash-top" aria-label="Resumen">
+  <section class="dash-top" aria-label="{{ t "recap.summary_aria" }}">
     <article class="card dash-kpi dash-kpi-main" aria-labelledby="recap-nw-title">
       <h3 id="recap-nw-title" class="dash-kpi-label">
-        Patrimonio neto al {{ spanishDate $r.PeriodTo }}{{ template "help" ($r.Help "net-worth") }}
-        {{ if not $r.Closing.Complete }}<span class="badge badge-warning">incompleto</span>{{ end }}
+        {{ tf "recap.nw_at" (shortDate $r.PeriodTo) }}{{ template "help" (recapHelp $r "net-worth") }}
+        {{ if not $r.Closing.Complete }}<span class="badge badge-warning">{{ t "common.incomplete" }}</span>{{ end }}
       </h3>
       <div class="lcd">
         <span class="lcd-value lcd-value-xl" data-fit>{{ formatAmount $r.Closing.TotalFormatted }}<span class="lcd-unit">{{ $base }}</span></span>
-        {{ if not $r.Closing.Complete }}<span class="lcd-caption">(parcial)</span>{{ end }}
+        {{ if not $r.Closing.Complete }}<span class="lcd-caption">({{ t "common.partial" }})</span>{{ end }}
       </div>
       {{ if $r.Change.Defined }}
       <p class="dash-kpi-change">
         <span class="dash-chip {{ if $r.Change.IsPositive }}is-up{{ else if $r.Change.IsNegative }}is-down{{ end }}">{{ signedChange $r.Change }} {{ $base }}</span>
         <span class="dash-chip {{ if $r.Change.IsPositive }}is-up{{ else if $r.Change.IsNegative }}is-down{{ end }}">{{ signedRatio $r.Change.Percent }}</span>
-        <span class="text-muted">en {{ if eq $noun "mes" }}el mes{{ else }}la semana{{ end }}</span>
+        <span class="text-muted">{{ if eq $r.Granularity "MONTH" }}{{ t "recap.in_month" }}{{ else }}{{ t "recap.in_week" }}{{ end }}</span>
       </p>
       {{ else }}
-      <p class="dash-kpi-change text-muted">{{ $r.Change.UnavailableMessage }}</p>
+      <p class="dash-kpi-change text-muted">{{ changeUnavailable $r.Change }}</p>
       {{ end }}
       <p class="dash-kpi-meta">
-        Al cierre del {{ spanishDate $r.Opening.ValuationDate }}: <strong>{{ formatAmount $r.Opening.TotalFormatted }} {{ $base }}</strong>{{ if not $r.Opening.Complete }} (parcial){{ end }}
+        {{ tf "recap.at_close_of" (shortDate $r.Opening.ValuationDate) }} <strong>{{ formatAmount $r.Opening.TotalFormatted }} {{ $base }}</strong>{{ if not $r.Opening.Complete }} ({{ t "common.partial" }}){{ end }}
         {{ if $r.HasPrevious }}
-        <br>Período anterior:
+        <br>{{ t "recap.prev_period" }}
         {{ if $r.PreviousChange.Defined }}<span class="{{ if $r.PreviousChange.IsPositive }}amount-income{{ else if $r.PreviousChange.IsNegative }}amount-expense{{ end }}">{{ signedChange $r.PreviousChange }} {{ $base }}</span>
-        {{ else }}{{ $r.PreviousChange.UnavailableMessage }}{{ end }}
+        {{ else }}{{ changeUnavailable $r.PreviousChange }}{{ end }}
         {{ end }}
       </p>
     </article>
@@ -91,19 +84,19 @@
     <article class="card dash-section recap-verdict" aria-labelledby="recap-verdict-title">
       <div class="card-header">
         <h3 id="recap-verdict-title" class="card-title">
-          {{ if $r.HasPrevious }}{{ $r.Summary.Improved }} de {{ $r.Summary.Total }} indicadores mejoraron{{ else }}Indicadores{{ end }}{{ template "help" ($r.Help "indicators") }}
+          {{ if $r.HasPrevious }}{{ tf "recap.improved_summary" $r.Summary.Improved $r.Summary.Total }}{{ else }}{{ t "recap.indicators" }}{{ end }}{{ template "help" (recapHelp $r "indicators") }}
         </h3>
-        <span class="dash-section-meta">vs. {{ if eq $noun "mes" }}el mes anterior{{ else }}la semana anterior{{ end }}</span>
+        <span class="dash-section-meta">{{ if eq $r.Granularity "MONTH" }}{{ t "recap.vs_prev_month" }}{{ else }}{{ t "recap.vs_prev_week" }}{{ end }}</span>
       </div>
       <div class="card-body">
         <ul class="ledger">
           {{ range $r.Indicators }}
           <li class="ledger-row">
-            <span class="ledger-name">{{ .Label }}{{ template "help" ($r.IndicatorHelp .) }}</span>
+            <span class="ledger-name">{{ indicatorLabel . }}{{ template "help" (recapIndicatorHelp $r .) }}</span>
             <span class="ledger-figure">
-              <span class="recap-verdict-chip{{ if .Improved }} is-improved{{ else if .Worsened }} is-worsened{{ end }}">{{ .VerdictLabel }}</span>
+              <span class="recap-verdict-chip{{ if .Improved }} is-improved{{ else if .Worsened }} is-worsened{{ end }}">{{ indicatorVerdict . }}</span>
             </span>
-            <span class="ledger-sub">{{ .Rule }}</span>
+            <span class="ledger-sub">{{ indicatorRule . }}</span>
             <span class="ledger-sub ledger-sub-right">
               {{ if .IsPoints }}
                 {{ if .Points.Defined }}{{ if .Points.IsPositive }}+{{ end }}{{ .Points.Formatted }} pts{{ else }}&mdash;{{ end }}
@@ -113,7 +106,7 @@
           {{ end }}
         </ul>
         {{ if not $r.HasPrevious }}
-        <p class="dash-note text-muted">Es el primer período con movimientos: no hay uno anterior con el que comparar.</p>
+        <p class="dash-note text-muted">{{ t "recap.first_period_note" }}</p>
         {{ end }}
       </div>
     </article>
@@ -122,11 +115,11 @@
   {{ with $r.MissingRates }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>El patrimonio no se pudo valorar completo en uno de los extremos:</strong>
+      <strong>{{ t "recap.nw_incomplete_ends" }}</strong>
       <ul class="dash-gaps">
         {{ range . }}
-        <li><strong>{{ .PairLabel }}</strong>: {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }} sin tasa al {{ spanishDate .On }}
-          &middot; <a href="{{ .FormURL }}">Cargar tasa del {{ spanishDate .On }} &rarr;</a></li>
+        <li><strong>{{ .PairLabel }}</strong>: {{ formatAmount .BalanceFormatted }} {{ .CurrencyCode }} {{ tf "recap.no_rate_on" (shortDate .On) }}
+          &middot; <a href="{{ .FormURL }}">{{ tf "dashboard.load_rate_on" (shortDate .On) }} &rarr;</a></li>
         {{ end }}
       </ul>
     </div>
@@ -136,14 +129,14 @@
   {{ with $r.MissingExpenses }}
   <div class="alert alert-warning" role="alert">
     <div>
-      <strong>Hay gastos sin tasa en su fecha:</strong> el gasto no se puede comparar hasta cargarlas.
+      <strong>{{ t "recap.missing_expenses_title" }}</strong> {{ t "recap.missing_expenses_note" }}
       <ul class="dash-gaps">
         {{ range . }}
         <li>
           <strong>{{ .PairLabel }}</strong>: {{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}
-          {{ if .Previous }}del período anterior{{ else }}de este período{{ end }},
-          {{ if .SingleDay }}el {{ spanishDate .From }}{{ else }}entre el {{ spanishDate .From }} y el {{ spanishDate .To }}{{ end }}
-          &middot; <a href="{{ .FormURL }}">Cargar tasa del {{ spanishDate .From }} &rarr;</a>
+          {{ if .Previous }}{{ t "dashboard.from_prev_period" }}{{ else }}{{ t "dashboard.from_this_period" }}{{ end }},
+          {{ if .SingleDay }}{{ tf "dashboard.on_day" (shortDate .From) }}{{ else }}{{ tf "dashboard.between_days" (shortDate .From) (shortDate .To) }}{{ end }}
+          &middot; <a href="{{ .FormURL }}">{{ tf "dashboard.load_rate_on" (shortDate .From) }} &rarr;</a>
         </li>
         {{ end }}
       </ul>
@@ -151,12 +144,11 @@
   </div>
   {{ end }}
 
-  <!-- Row 2: the cash flow against the previous period, beside the accounts -->
   <div class="dash-mid recap-mid">
     <section class="card dash-section" aria-labelledby="recap-flow-title">
       <div class="card-header">
-        <h3 id="recap-flow-title" class="card-title">Flujo de caja{{ template "help" ($r.Help "cash-flow") }}</h3>
-        <span class="dash-section-meta">en {{ $base }} · cada movimiento a la tasa de su fecha</span>
+        <h3 id="recap-flow-title" class="card-title">{{ t "recap.help.cash_flow.title" }}{{ template "help" (recapHelp $r "cash-flow") }}</h3>
+        <span class="dash-section-meta">{{ tf "recap.each_at_own_rate" $base }}</span>
       </div>
       <div class="card-body">
         <div class="table-container">
@@ -164,13 +156,13 @@
             <thead>
               <tr>
                 <th></th>
-                <th class="cell-right">Este período</th>
-                {{ if $r.HasPrevious }}<th class="cell-right">Anterior</th><th class="cell-right">Variación</th>{{ end }}
+                <th class="cell-right">{{ t "recap.this_period" }}</th>
+                {{ if $r.HasPrevious }}<th class="cell-right">{{ t "recap.previous_col" }}</th><th class="cell-right">{{ t "recap.variation_col" }}</th>{{ end }}
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Ingresos{{ template "help" ($r.Help "income") }}</th>
+                <th scope="row">{{ t "common.income_pl" }}{{ template "help" (recapHelp $r "income") }}</th>
                 <td class="cell-right cell-mono amount-income">{{ formatAmount $r.CashFlow.IncomeFormatted }}</td>
                 {{ if $r.HasPrevious }}
                 <td class="cell-right cell-mono">{{ formatAmount $r.PreviousCashFlow.IncomeFormatted }}</td>
@@ -178,7 +170,7 @@
                 {{ end }}
               </tr>
               <tr>
-                <th scope="row">Egresos{{ template "help" ($r.Help "expenses") }}</th>
+                <th scope="row">{{ t "common.expense_pl" }}{{ template "help" (recapHelp $r "expenses") }}</th>
                 <td class="cell-right cell-mono amount-expense">{{ formatAmount $r.CashFlow.ExpenseFormatted }}</td>
                 {{ if $r.HasPrevious }}
                 <td class="cell-right cell-mono">{{ formatAmount $r.PreviousCashFlow.ExpenseFormatted }}</td>
@@ -186,7 +178,7 @@
                 {{ end }}
               </tr>
               <tr>
-                <th scope="row">Flujo neto{{ template "help" ($r.Help "net-cash-flow") }}</th>
+                <th scope="row">{{ t "dashboard.net_cash_flow" }}{{ template "help" (recapHelp $r "net-cash-flow") }}</th>
                 <td class="cell-right cell-mono {{ if isNegative $r.CashFlow.NetMinor }}amount-expense{{ else }}amount-income{{ end }}">{{ formatAmount $r.CashFlow.NetFormatted }}</td>
                 {{ if $r.HasPrevious }}
                 <td class="cell-right cell-mono">{{ formatAmount $r.PreviousCashFlow.NetFormatted }}</td>
@@ -194,7 +186,7 @@
                 {{ end }}
               </tr>
               <tr>
-                <th scope="row">Tasa de ahorro{{ template "help" ($r.Help "savings-rate") }}</th>
+                <th scope="row">{{ t "dashboard.savings_rate" }}{{ template "help" (recapHelp $r "savings-rate") }}</th>
                 <td class="cell-right cell-mono">{{ ratio $r.CashFlow.SavingsRate }}</td>
                 {{ if $r.HasPrevious }}
                 <td class="cell-right cell-mono">{{ ratio $r.PreviousCashFlow.SavingsRate }}</td>
@@ -202,7 +194,7 @@
                 {{ end }}
               </tr>
               <tr>
-                <th scope="row">Gasto diario promedio{{ template "help" ($r.Help "daily-expense") }}</th>
+                <th scope="row">{{ t "recap.daily_avg_expense" }}{{ template "help" (recapHelp $r "daily-expense") }}</th>
                 <td class="cell-right cell-mono">{{ formatAmount $r.ExpenseDailyAverageFormatted }}</td>
                 {{ if $r.HasPrevious }}
                 <td class="cell-right cell-mono">{{ formatAmount $r.PreviousExpenseDailyAverageFormatted }}</td>
@@ -213,114 +205,126 @@
           </table>
         </div>
         <p class="dash-note text-muted">
-          {{ $r.CashFlow.TransactionCount }} ingresos y egresos en el período.
-          Las transferencias entre cuentas propias y los cambios de divisa no son ingresos ni egresos.
-          {{ if not $r.CashFlow.Complete }}<strong>Flujo incompleto:</strong> hay movimientos sin tasa en su fecha y no están en los totales.{{ end }}
+          {{ tf "recap.tx_in_period_note" $r.CashFlow.TransactionCount }}
+          {{ if not $r.CashFlow.Complete }}<strong>{{ t "recap.flow_incomplete_strong" }}</strong> {{ t "recap.flow_incomplete_text" }}{{ end }}
         </p>
       </div>
     </section>
 
     <section class="card dash-section" aria-labelledby="recap-accounts-title">
       <div class="card-header">
-        <h3 id="recap-accounts-title" class="card-title">Cuentas{{ template "help" ($r.Help "accounts") }}</h3>
-        <span class="dash-section-meta">cambio en el período</span>
+        <h3 id="recap-accounts-title" class="card-title">{{ t "nav.accounts" }}{{ template "help" (recapHelp $r "accounts") }}</h3>
+        <span class="dash-section-meta">{{ t "recap.period_change" }}</span>
       </div>
       <div class="card-body">
         {{ if $r.Accounts }}
         <ul class="ledger">
           {{ range $r.Accounts }}
           <li class="ledger-row">
-            <span class="ledger-name">{{ .AccountName }}{{ if not .IsActive }} <span class="badge badge-neutral">archivada</span>{{ end }}</span>
+            <span class="ledger-name">{{ .AccountName }}{{ if not .IsActive }} <span class="badge badge-neutral">{{ lower (t "common.archived") }}</span>{{ end }}</span>
             <span class="ledger-figure"><span class="{{ if isNegative .DeltaMinor }}amount-expense{{ else if .DeltaMinor }}amount-income{{ end }}">{{ signedChange .DeltaChange }}</span><span class="currency-badge">{{ .CurrencyCode }}</span></span>
             <span class="ledger-sub">{{ formatAmount .OpeningFormatted }} → {{ formatAmount .ClosingFormatted }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ if .BaseChange.Defined }}{{ signedChange .BaseChange }} {{ $base }}{{ else }}sin tasa{{ end }}</span>
+            <span class="ledger-sub ledger-sub-right">{{ if .BaseChange.Defined }}{{ signedChange .BaseChange }} {{ $base }}{{ else }}{{ t "common.no_rate" }}{{ end }}</span>
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">Sin cuentas todavía.</p>
+        <p class="text-muted">{{ t "dashboard.no_accounts_yet" }}</p>
         {{ end }}
       </div>
     </section>
   </div>
 
-  <!-- Row 3: which categories moved, each way -->
   <div class="recap-split">
     <section class="card dash-section" aria-labelledby="recap-up-title">
       <div class="card-header">
-        <h3 id="recap-up-title" class="card-title">Gastos que subieron{{ template "help" ($r.Help "expenses-up") }}</h3>
-        <span class="dash-section-meta">por categoría</span>
+        <h3 id="recap-up-title" class="card-title">{{ t "recap.expenses_up" }}{{ template "help" (recapHelp $r "expenses-up") }}</h3>
+        <span class="dash-section-meta">{{ t "recap.by_category" }}</span>
       </div>
       <div class="card-body">
         {{ with $r.ExpensesUp }}
         <ul class="ledger">
           {{ range . }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">nueva</span>{{ end }}</span>
-            <span class="ledger-figure amount-expense">{{ signedChange .Change }}</span>
-            <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+          {{ $url := $r.ExpenseCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-expense">{{ signedChange .Change }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">{{ if $r.CategoriesComparable }}Ninguna categoría de gasto subió.{{ else }}Sin comparación disponible.{{ end }}</p>
+        <p class="text-muted">{{ if $r.CategoriesComparable }}{{ t "recap.no_expense_up" }}{{ else }}{{ t "recap.no_comparison" }}{{ end }}</p>
         {{ end }}
       </div>
     </section>
 
     <section class="card dash-section" aria-labelledby="recap-down-title">
       <div class="card-header">
-        <h3 id="recap-down-title" class="card-title">Gastos que bajaron{{ template "help" ($r.Help "expenses-down") }}</h3>
-        <span class="dash-section-meta">por categoría</span>
+        <h3 id="recap-down-title" class="card-title">{{ t "recap.expenses_down" }}{{ template "help" (recapHelp $r "expenses-down") }}</h3>
+        <span class="dash-section-meta">{{ t "recap.by_category" }}</span>
       </div>
       <div class="card-body">
         {{ with $r.ExpensesDown }}
         <ul class="ledger">
           {{ range . }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsGone }} <span class="badge badge-neutral">sin gasto</span>{{ end }}</span>
-            <span class="ledger-figure amount-income">{{ signedChange .Change }}</span>
-            <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+          {{ $url := $r.ExpenseCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_expense" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-income">{{ signedChange .Change }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ formatAmount .PreviousFormatted }} → {{ formatAmount .CurrentFormatted }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ signedRatio .Change.Percent }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">{{ if $r.CategoriesComparable }}Ninguna categoría de gasto bajó.{{ else }}Sin comparación disponible.{{ end }}</p>
+        <p class="text-muted">{{ if $r.CategoriesComparable }}{{ t "recap.no_expense_down" }}{{ else }}{{ t "recap.no_comparison" }}{{ end }}</p>
         {{ end }}
       </div>
     </section>
 
     <section class="card dash-section" aria-labelledby="recap-income-title">
       <div class="card-header">
-        <h3 id="recap-income-title" class="card-title">Ingresos por categoría{{ template "help" ($r.Help "income-categories") }}</h3>
-        <span class="dash-section-meta">en {{ $base }}</span>
+        <h3 id="recap-income-title" class="card-title">{{ t "dashboard.income_by_category" }}{{ template "help" (recapHelp $r "income-categories") }}</h3>
+        <span class="dash-section-meta">{{ tf "dashboard.in_base" $base }}</span>
       </div>
       <div class="card-body">
         {{ if $r.IncomeCategories }}
         <ul class="ledger">
           {{ range $r.IncomeCategories }}
-          <li class="ledger-row">
-            <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">nueva</span>{{ else if .IsGone }} <span class="badge badge-neutral">sin ingreso</span>{{ end }}</span>
-            <span class="ledger-figure amount-income">{{ formatAmount .CurrentFormatted }}</span>
-            <span class="ledger-sub">{{ if $r.HasPrevious }}anterior <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
-            <span class="ledger-sub ledger-sub-right">{{ if $r.HasPrevious }}{{ signedChange .Change }}{{ end }}</span>
+          {{ $url := $r.IncomeCategoryURL . "/recap" }}
+          <li class="ledger-row ledger-row-has-link">
+            <a href="{{ $url }}" class="ledger-row-link"
+               hx-get="{{ $url }}" hx-target="#drilldown-root" hx-swap="innerHTML"
+               data-drilldown-trigger aria-label="{{ tf "drilldown.view_movements_of" .CategoryName }}">
+              <span class="ledger-name">{{ .CategoryName }}{{ if .IsNew }} <span class="badge badge-info">{{ t "recap.badge_new" }}</span>{{ else if .IsGone }} <span class="badge badge-neutral">{{ t "recap.badge_no_income" }}</span>{{ end }}</span>
+              <span class="ledger-figure amount-income">{{ formatAmount .CurrentFormatted }}<span class="ledger-chevron" aria-hidden="true">&#8250;</span></span>
+              <span class="ledger-sub">{{ if $r.HasPrevious }}{{ t "dashboard.previous_lower" }} <span class="cell-mono">{{ formatAmount .PreviousFormatted }}</span>{{ end }}</span>
+              <span class="ledger-sub ledger-sub-right">{{ if $r.HasPrevious }}{{ signedChange .Change }}{{ end }}</span>
+            </a>
           </li>
           {{ end }}
         </ul>
         {{ else }}
-        <p class="text-muted">Sin ingresos en ninguno de los dos períodos.</p>
+        <p class="text-muted">{{ t "recap.no_income_both" }}</p>
         {{ end }}
       </div>
     </section>
   </div>
 
-  <!-- Row 4: the largest expenses, full width -->
   <section class="card dash-section dash-recent" aria-labelledby="recap-top-title">
     <div class="card-header">
-      <h3 id="recap-top-title" class="card-title">Mayores gastos del período{{ template "help" ($r.Help "top-expenses") }}</h3>
-      <span class="dash-section-meta">valorados en {{ $base }} a la tasa de su fecha</span>
+      <h3 id="recap-top-title" class="card-title">{{ t "recap.top_expenses" }}{{ template "help" (recapHelp $r "top-expenses") }}</h3>
+      <span class="dash-section-meta">{{ tf "recap.top_expenses_meta" $base }}</span>
     </div>
     <div class="card-body">
       {{ if $r.TopExpenses }}
@@ -328,19 +332,19 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Fecha</th>
-              <th>Descripción</th>
-              <th>Categoría</th>
-              <th>Cuenta</th>
-              <th class="cell-right">Monto</th>
-              <th class="cell-right">En {{ $base }}</th>
+              <th>{{ t "common.date" }}</th>
+              <th>{{ t "common.description" }}</th>
+              <th>{{ t "common.category" }}</th>
+              <th>{{ t "common.account" }}</th>
+              <th class="cell-right">{{ t "common.amount" }}</th>
+              <th class="cell-right">{{ tf "recap.in_col" $base }}</th>
             </tr>
           </thead>
           <tbody>
             {{ range $r.TopExpenses }}
             <tr>
               <td class="cell-mono">{{ formatDate .Date }}</td>
-              <td><a href="{{ .EditURL }}">{{ if .Description }}{{ derefString .Description }}{{ else }}<span class="text-muted">Sin descripción</span>{{ end }}</a></td>
+              <td><a href="{{ .EditURL }}">{{ if .Description }}{{ derefString .Description }}{{ else }}<span class="text-muted">{{ t "common.no_description" }}</span>{{ end }}</a></td>
               <td>{{ .CategoryName }}</td>
               <td>{{ .AccountName }}</td>
               <td class="cell-right cell-mono amount-expense">{{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}</td>
@@ -351,12 +355,12 @@
         </table>
       </div>
       {{ else }}
-      <p class="text-muted">Sin egresos en el período.</p>
+      <p class="text-muted">{{ t "dashboard.no_expenses_period" }}</p>
       {{ end }}
       {{ if $r.UnvaluedExpenseCount }}
       <p class="dash-note">
-        <span class="badge badge-warning">{{ $r.UnvaluedExpenseCount }} sin tasa</span>
-        {{ if eq $r.UnvaluedExpenseCount 1 }}Un gasto no tiene tasa en su fecha y no se puede ubicar en este ranking.{{ else }}Hay gastos sin tasa en su fecha que no se pueden ubicar en este ranking.{{ end }}
+        <span class="badge badge-warning">{{ tf "recap.unvalued_badge" $r.UnvaluedExpenseCount }}</span>
+        {{ if eq $r.UnvaluedExpenseCount 1 }}{{ t "recap.unvalued_one" }}{{ else }}{{ t "recap.unvalued_many" }}{{ end }}
       </p>
       {{ end }}
     </div>
@@ -365,9 +369,6 @@
 </div>
 
 <div class="notice-box">
-  <strong>Cómo se calcula:</strong> la semana va de lunes a domingo y el mes del día 1 al último.
-  Un período cerrado se compara con el anterior completo; uno en curso, con los mismos días del anterior.
-  El patrimonio se mide del cierre del día previo al cierre del último día, con las tasas vigentes en cada fecha.
-  Los indicadores aplican una regla fija y no son una recomendación. Nada de esto se guarda.
+  <strong>{{ t "dashboard.how_calc_title" }}</strong> {{ t "recap.how_calc_body" }}
 </div>
 {{ end }}

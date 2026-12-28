@@ -115,15 +115,12 @@ func handleMobileNewOperation(logger *slog.Logger, renderer *Renderer, svcs *Ser
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
-		shapes := mobileOperationShapes()
+		lang := LangFromRequest(r)
 		opType := strings.ToUpper(r.URL.Query().Get("type"))
-		shape, known := shapes[opType]
-		if !known {
-			// Anything unrecognised records an expense, which is what this
-			// screen did before it could do anything else.
+		if _, known := mobileOperationShapes()[opType]; !known {
 			opType = "EXPENSE"
-			shape = shapes[opType]
 		}
+		shape := mobileOperationShapeLang(lang, opType)
 
 		accounts, err := svcs.Accounts.List(ctx, false)
 		if err != nil {

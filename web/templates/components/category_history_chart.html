@@ -1,0 +1,279 @@
+{{ define "category_history_card" }}
+{{/* Multi-category evolution card on the dashboard. Its controls swap only
+     #category-history via htmx and stay deep-linkable via URL query params
+     (?cat_ids=, ?cat_chart=, ?cat_type=). Every figure is computed and
+     formatted on the server; the chart uses integer SVG coordinates (TD-070). */}}
+<section id="category-history" class="card dash-section cat-history-card" aria-labelledby="category-history-title">
+  <div class="card-header nw-card-header">
+    <div class="nw-card-title">
+      <h2 id="category-history-title" class="card-title">{{ t "cat_chart.title" }}</h2>
+      {{ if .Available }}
+      <span class="nw-card-range">
+        {{ .PeriodFromLabel }} → {{ .PeriodToLabel }} ·
+        {{ if .IsIncome }}{{ t "cat_chart.daily_income" }}{{ else }}{{ t "cat_chart.daily_expense" }}{{ end }} · {{ .CurrencyCode }}
+        {{ if .HasPrevious }} · {{ t "dashboard.compared_with" }} {{ .PrevFromLabel }} → {{ .PrevToLabel }}{{ end }}
+      </span>
+      {{ end }}
+    </div>
+    <div class="cat-history-controls">
+      <nav class="nw-periods" aria-label="{{ t "cat_chart.movement_type_aria" }}">
+        <a href="{{ .ExpenseURL }}" class="dash-period{{ if not .IsIncome }} is-active{{ end }}"
+           {{ if not .IsIncome }}aria-current="true"{{ end }}
+           hx-get="{{ .ExpenseURL }}" hx-select="#category-history" hx-target="#category-history"
+           hx-swap="outerHTML" hx-push-url="true">{{ t "drilldown.type_expense" }}</a>
+        <a href="{{ .IncomeURL }}" class="dash-period{{ if .IsIncome }} is-active{{ end }}"
+           {{ if .IsIncome }}aria-current="true"{{ end }}
+           hx-get="{{ .IncomeURL }}" hx-select="#category-history" hx-target="#category-history"
+           hx-swap="outerHTML" hx-push-url="true">{{ t "drilldown.type_income" }}</a>
+      </nav>
+      <nav class="nw-periods" aria-label="{{ t "cat_chart.period_aria" }}">
+        {{ range .Periods }}
+        <a href="{{ .URL }}" class="dash-period{{ if .Active }} is-active{{ end }}"
+           {{ if .Active }}aria-current="true"{{ end }}
+           hx-get="{{ .URL }}" hx-select="#category-history" hx-target="#category-history"
+           hx-swap="outerHTML" hx-push-url="true">{{ .Label }}</a>
+        {{ end }}
+      </nav>
+    </div>
+  </div>
+  <div class="card-body">
+    {{ if not .Available }}
+    <p class="text-muted">{{ .ErrorMessage }}</p>
+    {{ else }}
+
+    {{/* Category checkbox selector */}}
+    <form class="cat-selector" method="get" action="/"
+          hx-get="/" hx-trigger="change" hx-select="#category-history"
+          hx-target="#category-history" hx-swap="outerHTML" hx-push-url="true">
+      <input type="hidden" name="period" value="{{ .PeriodParam }}">
+      {{ if .ChartParam }}<input type="hidden" name="chart" value="{{ .ChartParam }}">{{ end }}
+      {{ if .CatChartParam }}<input type="hidden" name="cat_chart" value="{{ .CatChartParam }}">{{ end }}
+      <input type="hidden" name="cat_type" value="{{ .CatTypeParam }}">
+      <input type="hidden" name="cat_ids_set" value="1">
+
+      <div class="cat-selector-head">
+        <span class="dash-kpi-label">{{ t "cat_chart.compare_label" }}</span>
+        <span class="cat-selector-actions">
+          <a href="{{ .TopURL }}" class="cat-quick-link"
+             hx-get="{{ .TopURL }}" hx-select="#category-history" hx-target="#category-history"
+             hx-swap="outerHTML" hx-push-url="true">{{ t "cat_chart.top_3" }}</a>
+          <a href="{{ .ClearURL }}" class="cat-quick-link"
+             hx-get="{{ .ClearURL }}" hx-select="#category-history" hx-target="#category-history"
+             hx-swap="outerHTML" hx-push-url="true">{{ t "cat_chart.clear" }}</a>
+          <noscript><button type="submit" class="btn btn-secondary">{{ t "cat_chart.apply" }}</button></noscript>
+        </span>
+      </div>
+
+      {{ if .Options }}
+      <div class="cat-checks" role="group" aria-label="{{ t "cat_chart.select_aria" }}">
+        {{ range .Options }}
+        <label class="cat-check{{ if .Selected }} is-selected cat-color-{{ .ColorIndex }}{{ end }}{{ if not .HasActivity }} is-empty{{ end }}">
+          <input type="checkbox" name="cat_ids" value="{{ .CategoryID }}"{{ if .Selected }} checked{{ end }}>
+          <span class="cat-swatch{{ if .Selected }} cat-swatch-{{ .ColorIndex }}{{ end }}" aria-hidden="true"></span>
+          <span class="cat-check-name">{{ .CategoryName }}</span>
+          {{ if .HasActivity }}<span class="cat-check-amt cell-mono">{{ formatAmount .TotalFormatted }}</span>{{ end }}
+          {{ if .HasMissing }}<span class="badge badge-warning" title="{{ t "cat_chart.missing_rate_title" }}">!</span>{{ end }}
+        </label>
+        {{ end }}
+      </div>
+      {{ else }}
+      <p class="text-muted cat-selector-empty">{{ if .IsIncome }}{{ t "cat_chart.no_income_cats" }}{{ else }}{{ t "cat_chart.no_expense_cats" }}{{ end }}</p>
+      {{ end }}
+    </form>
+
+    {{/* Multi-series SVG chart on recessed LCD */}}
+    {{ if .HasSelected }}
+    <div class="lcd cat-chart-lcd">
+      {{ template "category_history_chart" .Chart }}
+    </div>
+    <p class="cat-legend-note text-muted">
+      <span><span class="cat-pin-legend is-peak" aria-hidden="true">▲</span> {{ t "cat_chart.legend_peak" }}</span>
+      <span><span class="cat-pin-legend is-drop" aria-hidden="true">▼</span> {{ t "cat_chart.legend_drop" }}</span>
+      <span>{{ tf "cat_chart.legend_rate_note" .CurrencyCode }}</span>
+    </p>
+
+    {{ if or .IncompleteDays .Missing }}
+    <p class="dash-note">
+      <span class="badge badge-warning">{{ t "dashboard.gaps_badge" }}</span>
+      {{ if .IncompleteDays }}
+      {{ if eq .IncompleteDays 1 }}{{ t "cat_chart.gap_days_one" }}{{ else }}{{ tf "cat_chart.gap_days_many" .IncompleteDays }}{{ end }}
+      {{ end }}
+    </p>
+    {{ if .Missing }}
+    <ul class="dash-gaps">
+      {{ range .Missing }}
+      <li>
+        <strong>{{ .PairLabel }}</strong>: {{ formatAmount .AmountFormatted }} {{ .CurrencyCode }}
+        {{ if .IsIncome }}{{ t "cat_chart.of_income" }}{{ else }}{{ t "cat_chart.of_expense" }}{{ end }},
+        {{ if .SingleDay }}{{ tf "cat_chart.on_date" .From }}{{ else }}{{ tf "cat_chart.range_from_to" .From .To }}{{ end }}
+        &middot; <a href="{{ .FormURL }}">{{ tf "dashboard.load_rate_on" .From }} &rarr;</a>
+      </li>
+      {{ end }}
+    </ul>
+    {{ end }}
+    {{ end }}
+
+    {{/* Comparative summary table */}}
+    <div class="table-container cat-compare-wrap">
+      <table class="data-table cat-compare-table">
+        <thead>
+          <tr>
+            <th>{{ t "cat_chart.col_category" }}</th>
+            <th class="cell-right">{{ t "cat_chart.col_period_total" }}</th>
+            <th class="cell-right">{{ t "cat_chart.col_share" }}</th>
+            <th>{{ t "cat_chart.col_peak" }}</th>
+            <th>{{ t "cat_chart.col_low" }}</th>
+            <th>{{ t "cat_chart.col_max_drop" }}</th>
+            <th>{{ t "cat_chart.col_max_rise" }}</th>
+            {{ if .HasPrevious }}
+            <th class="cell-right">{{ t "cat_chart.col_prev_period" }}</th>
+            <th class="cell-right">{{ t "cat_chart.col_change" }}</th>
+            {{ end }}
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .Series }}
+          <tr>
+            <td>
+              <span class="cat-table-name">
+                <span class="cat-swatch cat-swatch-{{ .ColorIndex }}" aria-hidden="true"></span>
+                <strong>{{ .CategoryName }}</strong>
+                {{ if not .Complete }}<span class="badge badge-warning">{{ t "cat_chart.partial" }}</span>{{ end }}
+              </span>
+            </td>
+            <td class="cell-right cell-mono">{{ formatAmount .TotalFormatted }} <span class="currency-badge">{{ $.CurrencyCode }}</span></td>
+            <td class="cell-right cell-mono">{{ ratio .Share }}</td>
+            <td class="cell-mono">
+              {{ if .HasPeak }}
+              <span class="cat-stat-main">▲ {{ formatAmount .PeakFormatted }}</span>
+              <span class="cat-stat-sub">{{ spanishDate .PeakDate }}</span>
+              {{ else }}<span class="text-muted">&mdash;</span>{{ end }}
+            </td>
+            <td class="cell-mono">
+              {{ if .HasLow }}
+              <span class="cat-stat-main">{{ formatAmount .LowFormatted }}</span>
+              <span class="cat-stat-sub">{{ spanishDate .LowDate }}{{ if .PeakToLowPercent.Defined }} · {{ signedRatio .PeakToLowPercent }}{{ end }}</span>
+              {{ else }}<span class="text-muted">&mdash;</span>{{ end }}
+            </td>
+            <td class="cell-mono">
+              {{ if .HasMaxDrop }}
+              <span class="cat-stat-main {{ if $.IsIncome }}amount-expense{{ else }}amount-income{{ end }}">▼ {{ formatAmount .MaxDrop.DeltaFormatted }}{{ if .MaxDrop.Percent.Defined }} ({{ .MaxDrop.Percent.Formatted }}%){{ end }}</span>
+              <span class="cat-stat-sub">{{ spanishDate .MaxDrop.Date }}</span>
+              {{ else }}<span class="text-muted">&mdash;</span>{{ end }}
+            </td>
+            <td class="cell-mono">
+              {{ if .HasMaxRise }}
+              <span class="cat-stat-main {{ if $.IsIncome }}amount-income{{ else }}amount-expense{{ end }}">+{{ formatAmount .MaxRise.DeltaFormatted }}{{ if .MaxRise.Percent.Defined }} (+{{ .MaxRise.Percent.Formatted }}%){{ end }}</span>
+              <span class="cat-stat-sub">{{ spanishDate .MaxRise.Date }}</span>
+              {{ else }}<span class="text-muted">&mdash;</span>{{ end }}
+            </td>
+            {{ if $.HasPrevious }}
+            <td class="cell-right cell-mono">{{ if .PreviousComplete }}{{ formatAmount .PreviousTotalFormatted }}{{ else }}<span class="text-muted">{{ t "cat_chart.incomplete" }}</span>{{ end }}</td>
+            <td class="cell-right cell-mono">
+              {{ if .Change.Defined }}
+                <span class="dash-chip {{ if $.IsIncome }}{{ if .Change.IsPositive }}is-up{{ else if .Change.IsNegative }}is-down{{ end }}{{ else }}{{ if .Change.IsPositive }}is-down{{ else if .Change.IsNegative }}is-up{{ end }}{{ end }}">
+                  {{ signedChange .Change }}{{ if .Change.Percent.Defined }} ({{ signedRatio .Change.Percent }}){{ end }}
+                </span>
+              {{ else }}
+                <span class="text-muted">&mdash;</span>
+              {{ end }}
+            </td>
+            {{ end }}
+          </tr>
+          {{ end }}
+        </tbody>
+        {{ if gt (len .Series) 1 }}
+        <tfoot>
+          <tr class="cat-compare-total">
+            <td><strong>{{ t "cat_chart.total_selected" }}</strong></td>
+            <td class="cell-right cell-mono"><strong>{{ formatAmount .SelectedTotalFormatted }}</strong> <span class="currency-badge">{{ .CurrencyCode }}</span></td>
+            <td class="cell-right cell-mono"><strong>{{ ratio .SelectedShare }}</strong></td>
+            <td colspan="4" class="text-muted">
+              {{ if .IsIncome }}{{ t "cat_chart.total_period_income" }}{{ else }}{{ t "cat_chart.total_period_exp" }}{{ end }} <span class="cell-mono">{{ formatAmount .PeriodTotalFormatted }} {{ .CurrencyCode }}</span>
+            </td>
+            {{ if .HasPrevious }}
+            <td class="cell-right cell-mono"><strong>{{ formatAmount .SelectedPrevFormatted }}</strong></td>
+            <td class="cell-right cell-mono">
+              {{ if .SelectedChange.Defined }}
+              <strong>{{ signedChange .SelectedChange }}{{ if .SelectedChange.Percent.Defined }} ({{ signedRatio .SelectedChange.Percent }}){{ end }}</strong>
+              {{ else }}<span class="text-muted">&mdash;</span>{{ end }}
+            </td>
+            {{ end }}
+          </tr>
+        </tfoot>
+        {{ end }}
+      </table>
+    </div>
+    {{ else if .ExplicitEmpty }}
+    <div class="nw-chart-empty">
+      {{ t "cat_chart.empty_explicit" }}
+    </div>
+    {{ else }}
+    <div class="nw-chart-empty">
+      {{ if .IsIncome }}{{ t "cat_chart.empty_income" }}{{ else }}{{ t "cat_chart.empty_expense" }}{{ end }}
+    </div>
+    {{ end }}
+    {{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ define "category_history_chart" }}
+<figure class="nw-chart cat-chart">
+  {{ if .HasData }}
+  <div class="nw-chart-axis nw-chart-axis-y" aria-hidden="true">
+    {{ range .YTicks }}<span style="top: {{ .TopPercent }}">{{ .Label }}</span>{{ end }}
+  </div>
+  <div class="nw-chart-plot cat-chart-plot" tabindex="0"
+       aria-label="{{ t "cat_chart.plot_aria" }}">
+    <svg class="nw-chart-svg cat-chart-svg" viewBox="0 0 {{ .Width }} {{ .Height }}" preserveAspectRatio="none" role="img"
+         aria-label="{{ tf "cat_chart.svg_aria" .StartLabel .EndLabel .MaxLabel }}">
+      {{ range .YTicks }}
+      <line class="nw-chart-grid{{ if .Zero }} is-zero{{ end }}" x1="0" x2="{{ $.Width }}" y1="{{ .Y }}" y2="{{ .Y }}" vector-effect="non-scaling-stroke"></line>
+      {{ end }}
+      {{ range .XTicks }}
+      <line class="nw-chart-grid-x" x1="{{ .X }}" x2="{{ .X }}" y1="0" y2="{{ $.Height }}" vector-effect="non-scaling-stroke"></line>
+      {{ end }}
+      {{ if .DayTicks }}
+      <path class="nw-chart-day-ticks" d="{{ .DayTicks }}" vector-effect="non-scaling-stroke"></path>
+      {{ end }}
+      {{ range .Series }}
+        {{ $ci := .ColorIndex }}
+        {{ range .Segments }}
+          {{ if .Dot }}
+          <circle class="cat-chart-dot cat-stroke-fill-{{ $ci }}" cx="{{ .DotX }}" cy="{{ .DotY }}" r="4" vector-effect="non-scaling-stroke"></circle>
+          {{ else }}
+          <path class="cat-chart-line cat-stroke-{{ $ci }}" d="{{ .Line }}" vector-effect="non-scaling-stroke"></path>
+          {{ end }}
+        {{ end }}
+      {{ end }}
+      {{ range .Markers }}
+      <circle class="cat-chart-marker-svg is-{{ .Kind }} cat-stroke-fill-{{ .ColorIndex }}" cx="{{ .X }}" cy="{{ .Y }}" r="4" vector-effect="non-scaling-stroke"></circle>
+      {{ end }}
+    </svg>
+    {{/* Unstretched HTML pins for peak/drop triangles positioned with server-computed integer percentages. */}}
+    <div class="cat-pins" aria-hidden="true">
+      {{ range .Markers }}
+      <span class="cat-pin is-{{ .Kind }} cat-pin-color-{{ .ColorIndex }}"
+            style="left: {{ .LeftPercent }}; top: {{ .TopPercent }}"
+            title="{{ .Label }}">{{ .Symbol }}</span>
+      {{ end }}
+    </div>
+    <script type="application/json" class="cat-chart-data">{{ .Days }}</script>
+    <div class="nw-chart-guide cat-chart-guide" hidden></div>
+    <div class="cat-chart-dots" hidden></div>
+    <div class="nw-chart-tooltip cat-chart-tooltip" role="status" aria-live="polite" hidden>
+      <span class="nw-chart-tooltip-date cat-tooltip-date"></span>
+      <div class="cat-tooltip-rows"></div>
+    </div>
+  </div>
+  <figcaption class="nw-chart-axis nw-chart-axis-x" aria-hidden="true">
+    {{ range .XTicks }}<span class="is-{{ .Align }}" style="left: {{ .LeftPercent }}">{{ .Label }}{{ if .Sub }}<br>{{ .Sub }}{{ end }}</span>{{ end }}
+  </figcaption>
+  {{ else }}
+  <div class="nw-chart-empty">
+    {{ t "cat_chart.no_valued_data" }}
+  </div>
+  {{ end }}
+</figure>
+{{ end }}

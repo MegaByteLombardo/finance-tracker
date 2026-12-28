@@ -1,0 +1,176 @@
+{{ define "content" }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ t "savings.fund_title" }}</h1>
+    <p class="page-subtitle">{{ t "savings.fund_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/savings" class="btn btn-secondary">{{ t "savings.back_to" }}</a>
+  </div>
+</div>
+
+{{ if not .Available }}
+<div class="alert alert-warning" role="alert">{{ .Error }}</div>
+{{ else }}
+{{ $view := . }}
+{{ $f := .Fund }}
+
+<section class="dash savings-dash" aria-label="{{ t "savings.fund_today_aria" }}">
+  <div class="savings-kpis">
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.reserved" }}{{ template "help" (savingsHelp "fund") }}</h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $f.ReservedFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta">{{ t "savings.unalloc_to_goals" }} <strong>{{ formatAmount $f.UnallocatedFormatted }} USD</strong></p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "dashboard.free_usd" }}{{ template "help" (savingsHelp "free") }}</h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $f.FreeFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta">{{ t "savings.of_usd_balance" }} <strong>{{ formatAmount $f.BalanceFormatted }} USD</strong></p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.overallocated_lbl" }}{{ template "help" (savingsHelp "overallocated") }}</h3>
+      <div class="lcd"><span class="lcd-value{{ if $f.Overallocated }} is-down{{ end }}" data-fit>{{ formatAmount $f.OverallocatedFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta">{{ if $f.Overallocated }}{{ t "savings.unbacked_res" }}{{ else }}{{ t "dashboard.all_backed" }}{{ end }}</p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.allocated_to_goals" }}</h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $f.AllocatedFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta"><a href="/savings/goals">{{ t "savings.view_goals" }} &rarr;</a></p>
+    </article>
+  </div>
+  {{ if $f.Overallocated }}
+  <div class="alert alert-warning" role="alert">
+    <div><strong>{{ tf "savings.overalloc_warn" (formatAmount $f.OverallocatedFormatted) }}</strong> <a href="/savings/issues">{{ t "savings.view_recon" }} &rarr;</a></div>
+  </div>
+  {{ end }}
+</section>
+
+<article class="card" aria-labelledby="accounts-title" style="margin-bottom: var(--space-6);">
+  <div class="card-header">
+    <h2 id="accounts-title" class="card-title">{{ t "dashboard.by_account" }}</h2>
+    <span class="dash-section-meta">{{ t "savings.today_balance" }}</span>
+  </div>
+  {{ if not $f.Accounts }}
+  <div class="card-body"><p class="text-muted">{{ t "savings.no_usd_accounts" }}</p></div>
+  {{ else }}
+  <table class="data-table">
+    <thead><tr><th>{{ t "common.account" }}</th><th class="text-right">{{ t "dashboard.balance_label" }}</th><th class="text-right">{{ t "savings.reserved" }}</th><th class="text-right">{{ t "savings.col_free" }}</th><th class="text-right">{{ t "savings.overallocated_lbl" }}</th></tr></thead>
+    <tbody>
+      {{ range $f.Accounts }}
+      <tr>
+        <td>{{ .AccountName }}{{ if not .IsActive }} <span class="badge badge-inactive">{{ lower (t "common.archived") }}</span>{{ end }}</td>
+        <td class="text-right savings-figure">{{ formatAmount .BalanceFormatted }}</td>
+        <td class="text-right savings-figure">{{ formatAmount .ReservedFormatted }}</td>
+        <td class="text-right savings-figure">{{ formatAmount .FreeFormatted }}</td>
+        <td class="text-right savings-figure">{{ if .Overallocated }}<span class="amount-expense">{{ formatAmount .OverallocatedFormatted }}</span>{{ else }}—{{ end }}</td>
+      </tr>
+      {{ end }}
+    </tbody>
+  </table>
+  {{ end }}
+</article>
+
+<div class="savings-split" style="margin-bottom: var(--space-6);">
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.reserve_manual" }}</h2></div>
+    <div class="card-body">
+      {{ if $f.CanReserve }}
+      <p class="text-muted">{{ t "savings.reserve_manual_help" }}</p>
+      <form action="/savings/reserve" method="POST">
+        <input type="hidden" name="request_key" value="{{ $view.ReserveKey }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reserve_account" class="form-label">{{ t "common.account" }}</label>
+            <select id="reserve_account" name="account_id" class="form-control">
+              {{ range $f.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} {{ t "savings.free_suffix" }}</option>{{ end }}{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reserve_goal" class="form-label">{{ t "savings.for_label" }}</label>
+            <select id="reserve_goal" name="goal_id" class="form-control">
+              <option value="">{{ t "savings.unassigned" }}</option>
+              {{ range $view.Goals }}{{ if .AcceptsMoney }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reserve_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+            <input type="text" id="reserve_amount" name="amount" class="form-control" inputmode="decimal" required placeholder="500.00">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ t "savings.reserve_btn" }}</button>
+      </form>
+      {{ else }}
+      <p class="text-muted">{{ t "savings.no_free_usd_short" }}</p>
+      {{ end }}
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.release_title" }}</h2></div>
+    <div class="card-body">
+      {{ if $f.CanRelease }}
+      <form action="/savings/release" method="POST">
+        <input type="hidden" name="request_key" value="{{ $view.ReleaseKey }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="release_account" class="form-label">{{ t "common.account" }}</label>
+            <select id="release_account" name="account_id" class="form-control">
+              {{ range $f.Accounts }}{{ if .HasReservation }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .ReservedFormatted }} {{ t "savings.reserved_suffix" }}</option>{{ end }}{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="release_goal" class="form-label">{{ t "savings.from_label" }}</label>
+            <select id="release_goal" name="goal_id" class="form-control">
+              <option value="">{{ t "savings.unassigned" }}</option>
+              {{ range $view.Goals }}{{ if .HasMoney }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="release_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+            <input type="text" id="release_amount" name="amount" class="form-control" inputmode="decimal" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="release_reason" class="form-label">{{ t "common.reason" }}</label>
+          <input type="text" id="release_reason" name="reason" class="form-control" maxlength="255" required placeholder="{{ t "savings.release_ph" }}">
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ t "savings.release_btn" }}</button>
+      </form>
+      {{ else }}
+      <p class="text-muted">{{ t "savings.nothing_reserved" }}</p>
+      {{ end }}
+    </div>
+  </article>
+</div>
+
+<article class="card" aria-labelledby="history-title">
+  <div class="card-header">
+    <h2 id="history-title" class="card-title">{{ t "savings.history_title" }}</h2>
+    <span class="dash-section-meta">{{ t "savings.by_op_date" }}</span>
+  </div>
+  {{ if not .Operations }}
+  <div class="card-body"><p class="text-muted">{{ t "savings.no_operations" }}</p></div>
+  {{ else }}
+  <table class="data-table">
+    <thead><tr><th>{{ t "common.date" }}</th><th>{{ t "savings.col_operation" }}</th><th>{{ t "common.detail" }}</th><th class="text-right">{{ t "common.amount" }}</th></tr></thead>
+    <tbody>
+      {{ range .Operations }}
+      <tr>
+        <td class="savings-figure">{{ formatDate .EffectiveDate }}</td>
+        <td>{{ .KindLabel }}{{ if .IsException }} <span class="badge badge-warning">{{ t "savings.exception_badge" }}</span>{{ end }}</td>
+        <td>
+          {{ range $i, $e := .Entries }}{{ if $i }}, {{ end }}{{ $e.AccountName }}{{ if $e.GoalName }} → {{ $e.GoalName }}{{ end }}{{ end }}
+          {{ with .IncomeTransactionID }}· <a href="/savings/incomes/{{ . }}">{{ t "savings.income_lc" }}</a>{{ end }}
+          {{ if .Reason }}<div class="text-muted savings-sub">{{ derefString .Reason }}</div>{{ end }}
+        </td>
+        <td class="text-right savings-figure {{ if .IsOutflow }}amount-expense{{ else }}amount-income{{ end }}">{{ formatAmount .TotalFormatted }} USD</td>
+      </tr>
+      {{ end }}
+    </tbody>
+  </table>
+  {{ end }}
+</article>
+{{ end }}
+{{ end }}

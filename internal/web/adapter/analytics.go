@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/MegaByteLombardo/finance-tracker/internal/analytics"
+	"github.com/MegaByteLombardo/finance-tracker/internal/ledger"
 	"github.com/MegaByteLombardo/finance-tracker/internal/money"
 	"github.com/MegaByteLombardo/finance-tracker/internal/web"
 )
@@ -278,4 +279,217 @@ func toWebRecapCategories(lines []analytics.CategoryChange) []web.RecapCategory 
 		})
 	}
 	return out
+}
+
+func (a *analyticsAdapter) CategoryHistory(ctx context.Context, req web.CategoryHistoryRequest) (web.CategoryHistory, error) {
+	parsed, ok := analytics.ParsePreset(string(req.Preset))
+	if !ok {
+		return web.CategoryHistory{}, fmt.Errorf("%w: unknown category chart period %q", web.ErrInvalidInput, req.Preset)
+	}
+	var flowType ledger.TransactionType
+	switch req.Type {
+	case "", web.CategoryTypeExpense:
+		flowType = ledger.Expense
+	case web.CategoryTypeIncome:
+		flowType = ledger.Income
+	default:
+		return web.CategoryHistory{}, fmt.Errorf("%w: unknown category type %q", web.ErrInvalidInput, req.Type)
+	}
+
+	h, err := a.svc.CategoryHistory(ctx, analytics.CategoryHistoryRequest{
+		Preset:      parsed,
+		Type:        flowType,
+		CategoryIDs: req.CategoryIDs,
+		ExplicitIDs: req.ExplicitIDs,
+	})
+	if err != nil {
+		return web.CategoryHistory{}, TranslateValuationError(err)
+	}
+
+	webType := web.CategoryTypeExpense
+	if h.Type == ledger.Income {
+		webType = web.CategoryTypeIncome
+	}
+
+	out := web.CategoryHistory{
+		Preset:                         web.DashboardPreset(h.Preset),
+		Type:                           webType,
+		Today:                          h.Today,
+		PeriodFrom:                     h.Period.From,
+		PeriodTo:                       h.Period.To,
+		PreviousFrom:                   h.PreviousPeriod.From,
+		PreviousTo:                     h.PreviousPeriod.To,
+		HasPrevious:                    h.HasPrevious,
+		BaseCurrencyCode:               h.BaseCurrencyCode,
+		BaseMinorUnit:                  h.BaseMinorUnit,
+		PeriodTotalMinor:               h.PeriodTotalMinor,
+		PeriodTotalFormatted:           h.PeriodTotalFormatted,
+		PreviousPeriodTotalMinor:       h.PreviousPeriodTotalMinor,
+		PreviousPeriodTotalFormatted:   h.PreviousPeriodTotalFormatted,
+		PeriodComplete:                 h.PeriodComplete,
+		PreviousPeriodComplete:         h.PreviousPeriodComplete,
+		SelectedTotalMinor:             h.SelectedTotalMinor,
+		SelectedTotalFormatted:         h.SelectedTotalFormatted,
+		SelectedPreviousTotalMinor:     h.SelectedPreviousTotalMinor,
+		SelectedPreviousTotalFormatted: h.SelectedPreviousTotalFormatted,
+		SelectedChange:                 toWebChange(h.SelectedChange),
+		SelectedShare:                  toWebRatio(h.SelectedShare),
+		SelectedComplete:               h.SelectedComplete,
+		IncompleteDays:                 h.IncompleteDays,
+		Categories:                     make([]web.CategorySummary, 0, len(h.Categories)),
+		Series:                         make([]web.CategorySeries, 0, len(h.Series)),
+	}
+
+	for _, c := range h.Categories {
+		out.Categories = append(out.Categories, web.CategorySummary{
+			CategoryID:        c.CategoryID,
+			CategoryName:      c.CategoryName,
+			TotalMinor:        c.TotalMinor,
+			TotalFormatted:    c.TotalFormatted,
+			PreviousMinor:     c.PreviousMinor,
+			PreviousFormatted: c.PreviousFormatted,
+			Selected:          c.Selected,
+			ColorIndex:        c.ColorIndex,
+			HasMissing:        c.HasMissing,
+		})
+	}
+	for _, s := range h.Series {
+		ws := web.CategorySeries{
+			CategoryID:             s.CategoryID,
+			CategoryName:           s.CategoryName,
+			ColorIndex:             s.ColorIndex,
+			Points:                 make([]web.CategoryDayPoint, 0, len(s.Points)),
+			TotalMinor:             s.TotalMinor,
+			TotalFormatted:         s.TotalFormatted,
+			PreviousTotalMinor:     s.PreviousTotalMinor,
+			PreviousTotalFormatted: s.PreviousTotalFormatted,
+			Change:                 toWebChange(s.Change),
+			Share:                  toWebRatio(s.Share),
+			Count:                  s.Count,
+			Complete:               s.Complete,
+			PreviousComplete:       s.PreviousComplete,
+			IncompleteDays:         s.IncompleteDays,
+			HasPeak:                s.HasPeak,
+			PeakDayIndex:           s.PeakDayIndex,
+			PeakDate:               s.PeakDate,
+			PeakMinor:              s.PeakMinor,
+			PeakFormatted:          s.PeakFormatted,
+			HasLow:                 s.HasLow,
+			LowDayIndex:            s.LowDayIndex,
+			LowDate:                s.LowDate,
+			LowMinor:               s.LowMinor,
+			LowFormatted:           s.LowFormatted,
+			PeakToLowPercent:       toWebRatio(s.PeakToLowPercent),
+			HasMaxRise:             s.HasMaxRise,
+			MaxRise:                toWebCategoryStep(s.MaxRise),
+			HasMaxDrop:             s.HasMaxDrop,
+			MaxDrop:                toWebCategoryStep(s.MaxDrop),
+		}
+		for _, pt := range s.Points {
+			ws.Points = append(ws.Points, web.CategoryDayPoint{
+				Date:            pt.Date,
+				AmountMinor:     pt.AmountMinor,
+				AmountFormatted: pt.AmountFormatted,
+				Complete:        pt.Complete,
+				HasActivity:     pt.HasActivity,
+				Count:           pt.Count,
+			})
+		}
+		for _, m := range s.Missing {
+			ws.Missing = append(ws.Missing, web.MissingFlow{
+				CurrencyCode:     m.CurrencyCode,
+				IncomeMinor:      m.IncomeMinor,
+				IncomeFormatted:  m.IncomeFormatted,
+				ExpenseMinor:     m.ExpenseMinor,
+				ExpenseFormatted: m.ExpenseFormatted,
+				Count:            m.Count,
+				ExpenseFrom:      m.ExpenseFrom,
+				ExpenseTo:        m.ExpenseTo,
+			})
+		}
+		out.Series = append(out.Series, ws)
+	}
+	for _, m := range h.Missing {
+		out.Missing = append(out.Missing, web.MissingFlow{
+			CurrencyCode:     m.CurrencyCode,
+			IncomeMinor:      m.IncomeMinor,
+			IncomeFormatted:  m.IncomeFormatted,
+			ExpenseMinor:     m.ExpenseMinor,
+			ExpenseFormatted: m.ExpenseFormatted,
+			Count:            m.Count,
+			ExpenseFrom:      m.ExpenseFrom,
+			ExpenseTo:        m.ExpenseTo,
+		})
+	}
+	return out, nil
+}
+
+func toWebCategoryStep(s analytics.CategoryStep) web.CategoryStep {
+	return web.CategoryStep{
+		DayIndex:       s.DayIndex,
+		Date:           s.Date,
+		FromDate:       s.FromDate,
+		FromMinor:      s.FromMinor,
+		ToMinor:        s.ToMinor,
+		DeltaMinor:     s.DeltaMinor,
+		DeltaFormatted: s.DeltaFormatted,
+		Percent:        toWebRatio(s.Percent),
+	}
+}
+
+func (a *analyticsAdapter) CategoryTransactions(ctx context.Context, req web.CategoryDrilldownRequest) (web.CategoryDrilldown, error) {
+	flowType := ledger.TransactionType(req.FlowType)
+	period := analytics.Period{From: req.From, To: req.To}
+
+	var (
+		res analytics.CategoryDrilldown
+		err error
+	)
+	if req.Other {
+		res, err = a.svc.OtherCategoryTransactions(ctx, req.ExcludeIDs, flowType, period)
+	} else {
+		res, err = a.svc.CategoryTransactions(ctx, req.CategoryID, flowType, period)
+	}
+	if err != nil {
+		if translated := TranslateLedgerError(err); translated != err {
+			return web.CategoryDrilldown{}, translated
+		}
+		return web.CategoryDrilldown{}, TranslateValuationError(err)
+	}
+
+	out := web.CategoryDrilldown{
+		CategoryID:       res.CategoryID,
+		CategoryName:     res.CategoryName,
+		FlowType:         web.TransactionType(res.FlowType),
+		Other:            res.Other,
+		From:             res.Period.From,
+		To:               res.Period.To,
+		BaseCurrencyCode: res.BaseCurrencyCode,
+		Transactions:     make([]web.CategoryDrilldownItem, 0, len(res.Transactions)),
+		Count:            res.Count,
+		UnvaluedCount:    res.UnvaluedCount,
+		Complete:         res.Complete,
+		TotalMinor:       res.TotalMinor,
+		TotalFormatted:   res.TotalFormatted,
+	}
+	for _, tx := range res.Transactions {
+		out.Transactions = append(out.Transactions, web.CategoryDrilldownItem{
+			TransactionID:     tx.TransactionID,
+			Type:              web.TransactionType(tx.Type),
+			Date:              tx.Date,
+			Description:       tx.Description,
+			CategoryID:        tx.CategoryID,
+			CategoryName:      tx.CategoryName,
+			AccountID:         tx.AccountID,
+			AccountName:       tx.AccountName,
+			PaymentMethodName: tx.PaymentMethodName,
+			CurrencyCode:      tx.CurrencyCode,
+			AmountMinor:       tx.AmountMinor,
+			AmountFormatted:   tx.AmountFormatted,
+			BaseMinor:         tx.BaseMinor,
+			BaseFormatted:     tx.BaseFormatted,
+			Valued:            tx.Valued,
+		})
+	}
+	return out, nil
 }

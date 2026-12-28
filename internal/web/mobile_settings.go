@@ -14,10 +14,18 @@ import (
 // differently. In particular, an incomplete valuation produces a message here
 // rather than being left to each template to remember.
 func toNetWorthView(worth NetWorth) NetWorthView {
+	return toNetWorthViewLang(worth, DefaultLang)
+}
+
+func toNetWorthViewLang(worth NetWorth, lang Lang) NetWorthView {
+	baseLabel := " · moneda base"
+	if lang == LangEN {
+		baseLabel = " · base currency"
+	}
 	view := NetWorthView{
 		AmountFormatted: worth.TotalFormatted,
 		CurrencyCode:    worth.BaseCurrencyCode,
-		CurrencyLabel:   worth.BaseCurrencyCode + " · moneda base",
+		CurrencyLabel:   worth.BaseCurrencyCode + baseLabel,
 		Complete:        worth.Complete,
 
 		FutureMovementCount: worth.FutureMovementCount,
@@ -29,14 +37,17 @@ func toNetWorthView(worth NetWorth) NetWorthView {
 	}
 
 	if !worth.Complete {
-		// Naming the currencies matters: "incomplete" alone gives the user
-		// nothing to act on, and the fix is one form away.
 		missing := make([]string, 0, len(worth.Missing))
 		for _, m := range worth.Missing {
 			missing = append(missing, m.FromCurrencyCode+"/"+m.ToCurrencyCode)
 		}
-		view.IncompleteMessage = "Falta la tasa " + strings.Join(missing, ", ") +
-			"; el total no incluye ese saldo."
+		if lang == LangEN {
+			view.IncompleteMessage = "Missing rate " + strings.Join(missing, ", ") +
+				"; that balance is excluded from the total."
+		} else {
+			view.IncompleteMessage = "Falta la tasa " + strings.Join(missing, ", ") +
+				"; el total no incluye ese saldo."
+		}
 	}
 
 	return view
@@ -70,7 +81,7 @@ func handleMobileSettings(logger *slog.Logger, renderer *Renderer, svcs *Service
 			netWorth.AmountFormatted = "-"
 			netWorth.IncompleteMessage = "No se pudo calcular el patrimonio consolidado."
 		} else {
-			netWorth = toNetWorthView(worth)
+			netWorth = toNetWorthViewLang(worth, LangFromRequest(r))
 		}
 
 		data := MobileSettingsView{

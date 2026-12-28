@@ -1,0 +1,26 @@
+{{ define "content" }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ tf "cards.edit_terms_title" .Card.Name }}</h1>
+    <p class="page-subtitle">{{ t "cards.edit_terms_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ .Card.AccountID }}" class="btn btn-secondary">&larr; {{ t "cards.back_to_card" }}</a>
+    <a href="/accounts/{{ .Card.AccountID }}/edit" class="btn btn-secondary">{{ t "cards.edit_account" }}</a>
+  </div>
+</div>
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+  <form action="/cards/{{ .Card.AccountID }}/edit" method="POST">
+    <p class="form-help">{{ tf "cards.fixed_currency" .Card.CurrencyCode }}</p>
+    {{ template "card_terms_fields" . }}
+    <div class="form-actions">
+      <a href="/cards/{{ .Card.AccountID }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ t "cards.save_terms" }}</button>
+    </div>
+  </form>
+</div>
+{{ end }}

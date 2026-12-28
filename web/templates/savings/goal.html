@@ -1,0 +1,261 @@
+{{ define "content" }}
+{{ $view := . }}
+{{ $g := .Goal }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ $g.Name }}</h1>
+    <p class="page-subtitle">{{ $g.TypeLabel }} · {{ savingsGoalStatusLabel $g.Status $g.StatusLabel }}{{ with $g.TargetDate }} · {{ tf "savings.due_by" (shortDate .) }}{{ end }}{{ if $g.HasShare }} · {{ tf "savings.receives_share" $g.DistributionFormatted }}{{ end }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/savings/goals" class="btn btn-secondary">{{ t "savings.back_to_goals" }}</a>
+  </div>
+</div>
+
+<section class="dash savings-dash" aria-label="{{ t "savings.goal_today_aria" }}">
+  <div class="savings-kpis">
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.reserved" }} <span class="badge {{ $g.FundingBadge }}">{{ $g.FundingLabel }}</span></h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $g.ReservedFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <div class="savings-bar" role="img" aria-label="{{ tf "savings.progress_aria" $g.ProgressFormatted }}"><span class="savings-bar-fill" style="width: {{ $g.ProgressWidth }}%"></span></div>
+      <p class="dash-kpi-meta">{{ tf "savings.of_target" $g.ProgressFormatted }}</p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.target_lbl" }}</h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $g.TargetFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta">{{ if $g.TargetChanged }}{{ t "savings.orig_budget" }} <strong>{{ formatAmount $g.OriginalTargetFormatted }} USD</strong>{{ else }}{{ t "savings.unchanged_since" }}{{ end }}</p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.remaining_cap" }}</h3>
+      <div class="lcd"><span class="lcd-value" data-fit>{{ formatAmount $g.RemainingFormatted }}<span class="lcd-unit">USD</span></span></div>
+      <p class="dash-kpi-meta">{{ if $g.SuggestedContributionFormatted }}{{ t "savings.suggested_contrib" }} <strong>{{ formatAmount $g.SuggestedContributionFormatted }} {{ t "savings.per_month" }}</strong>{{ else }}{{ t "savings.no_deadline_note" }}{{ end }}</p>
+    </article>
+    <article class="card dash-kpi">
+      <h3 class="dash-kpi-label">{{ t "savings.backing_by_acct" }}</h3>
+      <ul class="ledger">
+        {{ range $g.Accounts }}<li class="ledger-row"><span class="ledger-name">{{ .AccountName }}</span><span class="ledger-figure">{{ formatAmount .ReservedFormatted }}</span></li>{{ else }}<li class="ledger-row"><span class="ledger-name text-muted">{{ t "savings.nothing_res_short" }}</span></li>{{ end }}
+      </ul>
+    </article>
+  </div>
+  {{ if $g.Closed }}
+  <div class="alert alert-info" role="status"><div><strong>{{ savingsGoalStatusLabel $g.Status $g.StatusLabel }}</strong>{{ with $g.ClosedAt }} · {{ formatDate . }}{{ end }}{{ with $g.ClosingNote }}: «{{ . }}»{{ end }}. {{ t "savings.history_kept" }}</div></div>
+  {{ end }}
+</section>
+
+{{ if not $g.Closed }}
+<div class="savings-split" style="margin-bottom: var(--space-6);">
+  {{ if $g.AcceptsMoney }}
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.contribute_btn" }}</h2></div>
+    <div class="card-body">
+      {{ if $view.Fund.CanReserve }}
+      <form action="/savings/reserve" method="POST">
+        <input type="hidden" name="request_key" value="{{ $view.ContributeKey }}">
+        <input type="hidden" name="goal_id" value="{{ $g.ID }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="c_account" class="form-label">{{ t "savings.from_free_of" }}</label>
+            <select id="c_account" name="account_id" class="form-control">
+              {{ range $view.Fund.Accounts }}{{ if .HasFree }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .FreeFormatted }} {{ t "savings.free_suffix" }}</option>{{ end }}{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="c_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+            <input type="text" id="c_amount" name="amount" class="form-control" inputmode="decimal" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ t "savings.contribute_btn" }}</button>
+      </form>
+      <p class="form-help">{{ t "savings.move_unalloc_hint" }}</p>
+      {{ else }}<p class="text-muted">{{ t "savings.no_free_usd_short" }}</p>{{ end }}
+    </div>
+  </article>
+  {{ end }}
+
+  {{ if $g.HasMoney }}
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.withdraw_btn" }}</h2></div>
+    <div class="card-body">
+      <form action="/savings/release" method="POST">
+        <input type="hidden" name="request_key" value="{{ $view.WithdrawKey }}">
+        <input type="hidden" name="goal_id" value="{{ $g.ID }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="w_account" class="form-label">{{ t "savings.from_account" }}</label>
+            <select id="w_account" name="account_id" class="form-control">
+              {{ range $g.Accounts }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .ReservedFormatted }}</option>{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="w_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+            <input type="text" id="w_amount" name="amount" class="form-control" inputmode="decimal" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="w_reason" class="form-label">{{ t "common.reason" }}</label>
+          <input type="text" id="w_reason" name="reason" class="form-control" maxlength="255" required>
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ t "savings.withdraw_btn" }}</button>
+        <p class="form-help">{{ t "savings.withdraw_help" }} {{ if not $g.IsOneTime }}{{ t "savings.perm_refill_help" }}{{ end }}</p>
+      </form>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.move_goal_title" }}</h2></div>
+    <div class="card-body">
+      <form action="/savings/reallocate" method="POST">
+        <input type="hidden" name="request_key" value="{{ $view.MoveKey }}">
+        <input type="hidden" name="from_goal_id" value="{{ $g.ID }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="m_account" class="form-label">{{ t "common.account" }}</label>
+            <select id="m_account" name="account_id" class="form-control">
+              {{ range $g.Accounts }}<option value="{{ .AccountID }}">{{ .AccountName }} · {{ formatAmount .ReservedFormatted }}</option>{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="m_to" class="form-label">{{ t "savings.to_label" }}</label>
+            <select id="m_to" name="to_goal_id" class="form-control">
+              <option value="">{{ t "savings.unassigned" }}</option>
+              {{ range $view.OtherGoals }}<option value="{{ .ID }}">{{ .Name }}</option>{{ end }}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="m_amount" class="form-label">{{ t "savings.amount_usd" }}</label>
+            <input type="text" id="m_amount" name="amount" class="form-control" inputmode="decimal" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ t "savings.move_btn" }}</button>
+      </form>
+    </div>
+  </article>
+  {{ end }}
+
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "common.edit" }}</h2></div>
+    <div class="card-body">
+      <form action="/savings/goals/{{ $g.ID }}" method="POST">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="e_name" class="form-label">{{ t "common.name" }}</label>
+            <input type="text" id="e_name" name="name" class="form-control" maxlength="80" value="{{ $g.Name }}" required>
+          </div>
+          <div class="form-group">
+            <label for="e_target" class="form-label">{{ t "savings.goal_target" }}</label>
+            <input type="text" id="e_target" name="target" class="form-control" inputmode="decimal" value="{{ $g.TargetAmount }}" required>
+          </div>
+        </div>
+        <div class="form-row">
+          {{ if $g.IsOneTime }}
+          <div class="form-group">
+            <label for="e_date" class="form-label">{{ t "savings.goal_deadline" }}</label>
+            <input type="date" id="e_date" name="target_date" class="form-control" value="{{ with $g.TargetDate }}{{ formatDate . }}{{ end }}">
+          </div>
+          {{ end }}
+          <div class="form-group">
+            <label for="e_share" class="form-label">{{ t "savings.share_short" }}</label>
+            <input type="text" id="e_share" name="distribution" class="form-control" inputmode="decimal" value="{{ $g.DistributionFormatted }}">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ t "common.save" }}</button>
+        <p class="form-help">{{ t "savings.target_hist_help" }}</p>
+      </form>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "common.status" }}</h2></div>
+    <div class="card-body savings-actions-block">
+      {{ if $g.CanPause }}<form action="/savings/goals/{{ $g.ID }}/pause" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="btn btn-secondary">{{ t "savings.pause_btn" }}</button></form>{{ end }}
+      {{ if $g.CanResume }}<form action="/savings/goals/{{ $g.ID }}/resume" method="POST"><input type="hidden" name="return" value="{{ $view.Return }}"><button type="submit" class="btn btn-secondary">{{ t "savings.resume_btn" }}</button></form>{{ end }}
+      <form action="/savings/goals/{{ $g.ID }}/{{ if $g.CanComplete }}complete{{ else }}cancel{{ end }}" method="POST" class="savings-close-form">
+        <input type="hidden" name="request_key" value="{{ $view.CloseKey }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <label for="close_note" class="form-label">{{ if $g.CanComplete }}{{ t "savings.complete_goal" }}{{ else }}{{ t "savings.cancel_goal" }}{{ end }}</label>
+        <input type="text" id="close_note" name="note" class="form-control" maxlength="255" required placeholder="{{ if $g.CanComplete }}{{ t "savings.complete_ph" }}{{ else }}{{ t "common.reason" }}{{ end }}">
+        <p class="form-help">{{ if $g.HasMoney }}{{ tf "savings.close_has_money" (formatAmount $g.ReservedFormatted) }}{{ else }}{{ t "savings.close_no_money" }}{{ end }}</p>
+        <button type="submit" class="btn btn-primary">{{ if $g.CanComplete }}{{ t "savings.complete_btn" }}{{ else }}{{ t "savings.cancel_goal" }}{{ end }}</button>
+      </form>
+      {{ if $g.CanComplete }}
+      <form action="/savings/goals/{{ $g.ID }}/cancel" method="POST" class="savings-close-form">
+        <input type="hidden" name="request_key" value="{{ $view.CloseKey }}">
+        <input type="hidden" name="return" value="{{ $view.Return }}">
+        <input type="text" name="note" class="form-control" maxlength="255" required placeholder="{{ t "savings.cancel_reason_ph" }}">
+        <button type="submit" class="btn btn-secondary">{{ t "savings.cancel_goal" }}</button>
+      </form>
+      {{ end }}
+    </div>
+  </article>
+</div>
+{{ end }}
+
+{{ if $g.LinkedExpenses }}
+<article class="card" style="margin-bottom: var(--space-6);">
+  <div class="card-header"><h2 class="card-title">{{ t "savings.actual_cost_title" }}</h2><span class="dash-section-meta">{{ t "savings.vs_orig_budget" }}</span></div>
+  <div class="card-body">
+    <ul class="ledger">
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.orig_budget" }}</span><span class="ledger-figure">{{ formatAmount $g.OriginalTargetFormatted }} USD</span></li>
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.actual_cost_title" }}</span><span class="ledger-figure">{{ formatAmount $g.ActualCostFormatted }} USD</span><span class="ledger-sub">{{ t "savings.paid_with_goal" }} {{ formatAmount $g.SpentFormatted }} USD</span></li>
+      <li class="ledger-row"><span class="ledger-name">{{ t "savings.deviation" }}</span><span class="ledger-figure {{ if $g.CostOverBudget }}amount-expense{{ end }}">{{ formatAmount $g.DeviationFormatted }} USD</span></li>
+    </ul>
+    <table class="data-table">
+      <thead><tr><th>{{ t "common.date" }}</th><th>{{ t "common.expense" }}</th><th class="text-right">{{ t "common.amount" }}</th><th class="text-right">{{ t "savings.col_from_goal" }}</th></tr></thead>
+      <tbody>
+        {{ range $g.LinkedExpenses }}
+        <tr><td class="savings-figure">{{ formatDate .Date }}</td><td><a href="/transactions/{{ .TransactionID }}/edit?return_to=/savings/goals/{{ $g.ID }}">{{ if .Description }}{{ derefString .Description }}{{ else }}{{ t "common.expense" }} #{{ .TransactionID }}{{ end }}</a></td>
+          <td class="text-right savings-figure">{{ formatAmount .AmountFormatted }}</td><td class="text-right savings-figure">{{ formatAmount .SpentFormatted }}</td></tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</article>
+{{ end }}
+
+{{ if $g.Months }}
+<article class="card" style="margin-bottom: var(--space-6);">
+  <div class="card-header"><h2 class="card-title">{{ t "mobile.evolution" }}</h2><span class="dash-section-meta">{{ t "savings.col_month" }}</span></div>
+  <table class="data-table">
+    <thead><tr><th>{{ t "savings.col_month" }}</th><th class="text-right">{{ t "savings.col_in" }}</th><th class="text-right">{{ t "savings.col_out" }}</th><th class="text-right">{{ t "savings.col_closing" }}</th></tr></thead>
+    <tbody>
+      {{ range $g.Months }}
+      <tr><td>{{ shortDate .Month }}</td><td class="text-right savings-figure">{{ formatAmount .InFormatted }}</td>
+        <td class="text-right savings-figure">{{ formatAmount .OutFormatted }}</td><td class="text-right savings-figure"><strong>{{ formatAmount .ClosingFormatted }}</strong></td></tr>
+      {{ end }}
+    </tbody>
+  </table>
+</article>
+{{ end }}
+
+<div class="savings-split">
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.history_title" }}</h2><span class="dash-section-meta">{{ t "savings.history_sub" }}</span></div>
+    {{ if not $g.Operations }}<div class="card-body"><p class="text-muted">{{ t "savings.no_movements" }}</p></div>{{ else }}
+    <table class="data-table">
+      <thead><tr><th>{{ t "common.date" }}</th><th>{{ t "savings.col_operation" }}</th><th>{{ t "common.detail" }}</th></tr></thead>
+      <tbody>
+        {{ range $g.Operations }}
+        <tr>
+          <td class="savings-figure">{{ formatDate .EffectiveDate }}</td>
+          <td>{{ .KindLabel }}</td>
+          <td>{{ range $i, $e := .Entries }}{{ if $i }}<br>{{ end }}{{ $e.AccountName }} · {{ if $e.GoalName }}{{ $e.GoalName }}{{ else }}{{ lower (t "savings.unassigned") }}{{ end }}: <span class="savings-figure">{{ formatAmount $e.AmountFormatted }}</span>{{ end }}
+            {{ if .Reason }}<div class="text-muted savings-sub">{{ derefString .Reason }}</div>{{ end }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+    {{ end }}
+  </article>
+  <article class="card">
+    <div class="card-header"><h2 class="card-title">{{ t "savings.targets_title" }}</h2><span class="dash-section-meta">{{ t "savings.targets_sub" }}</span></div>
+    <div class="card-body">
+      <ul class="ledger">
+        {{ range $g.TargetRevisions }}<li class="ledger-row"><span class="ledger-name">{{ formatDate .CreatedAt }}</span><span class="ledger-figure">{{ formatAmount .TargetFormatted }} USD</span></li>{{ end }}
+      </ul>
+    </div>
+  </article>
+</div>
+{{ end }}

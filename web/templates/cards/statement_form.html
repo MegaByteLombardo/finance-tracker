@@ -1,0 +1,92 @@
+{{ define "content" }}
+{{ $c := .Card }}
+{{ $f := .Fields }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ if .StatementID }}{{ t "cards.stmt_edit_title" }}{{ else }}{{ t "cards.stmt_new_title" }}{{ end }} · {{ $c.Name }}</h1>
+    <p class="page-subtitle">{{ t "cards.stmt_form_sub" }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ $c.AccountID }}/statements" class="btn btn-secondary">&larr; {{ t "cards.statements_btn" }}</a>
+  </div>
+</div>
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+
+  <form action="{{ .Action }}" method="POST">
+    <h2 class="form-section-title">{{ t "cards.dates_section" }}</h2>
+    <div class="form-row form-row-aligned">
+      <div class="form-group">
+        <label class="form-label" for="period_start">{{ t "common.from" }} <span class="required-indicator">*</span></label>
+        <input type="date" class="form-control {{ if .HasError "period_start" }}is-invalid{{ end }}" id="period_start" name="period_start" value="{{ $f.PeriodStart }}" required>
+        {{ if .HasError "period_start" }}<div class="form-error">{{ .Error "period_start" }}</div>{{ end }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="closing_date">{{ t "cards.closing_date" }} <span class="required-indicator">*</span></label>
+        <input type="date" class="form-control {{ if .HasError "closing_date" }}is-invalid{{ end }}" id="closing_date" name="closing_date" value="{{ $f.ClosingDate }}" required>
+        {{ if .HasError "closing_date" }}<div class="form-error">{{ .Error "closing_date" }}</div>{{ end }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="due_date">{{ t "cards.due_limit_date" }}</label>
+        <input type="date" class="form-control {{ if .HasError "due_date" }}is-invalid{{ end }}" id="due_date" name="due_date" value="{{ $f.DueDate }}">
+        {{ if .HasError "due_date" }}<div class="form-error">{{ .Error "due_date" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.due_empty_help" }}</div>
+      </div>
+    </div>
+
+    <h2 class="form-section-title">{{ t "cards.bank_asks" }}</h2>
+    <div class="form-row form-row-aligned">
+      <div class="form-group">
+        <label class="form-label" for="closing_owed">{{ tf "cards.closing_owed" $c.CurrencyCode }} <span class="required-indicator">*</span></label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "closing_owed" }}is-invalid{{ end }}"
+               id="closing_owed" name="closing_owed" value="{{ $f.ClosingOwed }}" placeholder="0.00" required
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+        {{ if .HasError "closing_owed" }}<div class="form-error">{{ .Error "closing_owed" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.closing_owed_help" }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="minimum_payment">{{ tf "cards.min_payment" $c.CurrencyCode }}</label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "minimum_payment" }}is-invalid{{ end }}"
+               id="minimum_payment" name="minimum_payment" value="{{ $f.MinimumPayment }}" placeholder="{{ t "cards.min_empty_ph" }}"
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      </div>
+    </div>
+
+    <h2 class="form-section-title">{{ t "cards.bank_detail_sec" }}</h2>
+    <p class="form-help">{{ t "cards.bank_detail_help" }}</p>
+    <div class="form-row form-row-aligned">
+      <div class="form-group">
+        <label class="form-label" for="previous_owed">{{ t "cards.prev_owed" }}</label>
+        <input type="text" inputmode="decimal" class="form-control font-mono" id="previous_owed" name="previous_owed" value="{{ $f.PreviousOwed }}"
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="payments">{{ t "cards.payments_credits" }}</label>
+        <input type="text" inputmode="decimal" class="form-control font-mono" id="payments" name="payments" value="{{ $f.Payments }}"
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-row form-row-aligned">
+      <div class="form-group">
+        <label class="form-label" for="debits">{{ t "cards.debits_charges" }}</label>
+        <input type="text" inputmode="decimal" class="form-control font-mono" id="debits" name="debits" value="{{ $f.Debits }}"
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="past_due">{{ t "cards.past_due_amount" }}</label>
+        <input type="text" inputmode="decimal" class="form-control font-mono" id="past_due" name="past_due" value="{{ $f.PastDue }}"
+               data-type="currency" data-minor-unit="{{ .MinorUnit }}" autocomplete="off">
+        <div class="form-help">{{ t "cards.past_due_help" }}</div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ $c.AccountID }}/statements" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ if .StatementID }}{{ t "common.save_correction" }}{{ else }}{{ t "cards.reg_and_reconcile" }}{{ end }}</button>
+    </div>
+  </form>
+</div>
+{{ end }}

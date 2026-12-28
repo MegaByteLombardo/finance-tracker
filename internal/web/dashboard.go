@@ -19,6 +19,8 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		ctx := r.Context()
 		preset := ParseDashboardPreset(r.URL.Query().Get("period"))
 		chart, keepChart := parseChartPreset(r.URL.Query().Get("chart"), preset)
+		catParams := parseCategoryChartParams(r.URL.Query(), preset)
+		keepCat := catParams.keepQuery()
 
 		balances, err := svcs.Ledger.ListAccountBalances(ctx, false)
 		if err != nil {
@@ -42,7 +44,7 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		}
 
 		data := DashboardView{
-			Periods:            periodOptions("/", preset, keepChart),
+			Periods:            periodOptions("/", preset, keepChart, keepCat),
 			RecentTransactions: txs,
 			HasAccounts:        len(balances) > 0,
 			HasCategories:      len(cats) > 0,
@@ -53,12 +55,19 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 		// activity below it needs no exchange rate at all.
 		if dash, aerr := svcs.Analytics.Dashboard(ctx, preset); aerr != nil {
 			logger.Error("computing the dashboard", slog.Any("error", aerr))
-			data.NetWorthError = "No se pudo calcular el patrimonio consolidado."
+			if LangFromRequest(r) == LangEN {
+				data.NetWorthError = "Could not calculate consolidated net worth."
+			} else {
+				data.NetWorthError = "No se pudo calcular el patrimonio consolidado."
+			}
 		} else {
 			data.Analytics = dash
 			data.NetWorth = dash.NetWorth
-			data.History = loadHistory(r, logger, svcs, "/", dash, preset, chart)
+			data.History = loadHistory(r, logger, svcs, "/", dash, preset, chart, keepCat)
+			data.CategoryHistory = loadCategoryHistory(r, logger, svcs, "/", preset, keepChart, catParams, cats)
 		}
+
+		data.Savings = loadSavingsSummary(r, logger, svcs)
 
 		pageData := PageData{
 			Title:     "Dashboard",
@@ -70,4 +79,22 @@ func handleDashboard(logger *slog.Logger, renderer *Renderer, svcs *Services) ht
 			logger.Error("rendering dashboard", slog.Any("error", err))
 		}
 	}
+}
+
+// loadSavingsSummary reads the savings block of the dashboards. It is nil when
+// savings are not in use yet, or when they cannot be read: a dashboard never
+// fails because of the savings layer.
+func loadSavingsSummary(r *http.Request, logger *slog.Logger, svcs *Services) *SavingsOverview {
+	if svcs.Savings == nil {
+		return nil
+	}
+	o, err := svcs.Savings.Overview(r.Context())
+	if err != nil {
+		logger.Warn("loading the savings summary", slog.Any("error", err))
+		return nil
+	}
+	if !o.Policy.IsSet() && !o.Fund.CanRelease {
+		return nil
+	}
+	return &o
 }

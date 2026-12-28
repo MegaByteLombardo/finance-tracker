@@ -5,20 +5,33 @@
 
     <main class="mobile-scrollable-content" id="main-mobile-content">
       <header class="mobile-section">
-        <span class="section-eyebrow">Configuración</span>
-        <h1 class="section-title">Moneda base y tasas</h1>
+        <span class="section-eyebrow">{{ t "settings.title" }}</span>
+        <h1 class="section-title">{{ t "mobile.settings_sub" }}</h1>
       </header>
+
+      <section class="mobile-section" aria-labelledby="language-heading">
+        <h2 id="language-heading" class="section-title">{{ t "settings.language_title" }}</h2>
+        <p class="section-note">{{ t "settings.language_desc" }}</p>
+        <form action="/settings/language" method="POST" class="settings-lang-options">
+          <input type="hidden" name="return_to" value="/mobile/configuracion">
+          <button type="submit" name="lang" value="es" class="mobile-btn {{ if isES }}mobile-btn-primary{{ else }}mobile-btn-secondary{{ end }}" aria-pressed="{{ if isES }}true{{ else }}false{{ end }}">
+            {{ t "nav.lang_es_full" }} (ES)
+          </button>
+          <button type="submit" name="lang" value="en" class="mobile-btn {{ if isEN }}mobile-btn-primary{{ else }}mobile-btn-secondary{{ end }}" aria-pressed="{{ if isEN }}true{{ else }}false{{ end }}">
+            {{ t "nav.lang_en_full" }} (EN)
+          </button>
+        </form>
+      </section>
 
       {{ template "net_worth_summary" .NetWorth }}
 
       <section class="mobile-section" aria-labelledby="base-currency-heading">
-        <h2 id="base-currency-heading" class="section-title">Moneda base</h2>
+        <h2 id="base-currency-heading" class="section-title">{{ t "settings.base_currency" }}</h2>
         <p class="section-note">
-          Es la moneda en la que se expresa el patrimonio consolidado. Cambiarla no modifica
-          ninguna transacción ni ningún saldo.
+          {{ t "settings.base_currency_pre" }}{{ t "settings.base_currency_strong" }}{{ t "settings.base_currency_post" }}
         </p>
         <form action="/settings/base-currency" method="POST" class="mobile-form">
-          <label for="m_base_currency_code" class="mobile-form-label">Moneda base</label>
+          <label for="m_base_currency_code" class="mobile-form-label">{{ t "settings.base_currency" }}</label>
           <select id="m_base_currency_code" name="base_currency_code" class="mobile-form-select">
             {{ range .Settings.Currencies }}
             <option value="{{ .Code }}" {{ if eq .Code $.Settings.BaseCurrencyCode }}selected{{ end }}>
@@ -29,16 +42,20 @@
           {{ if .Settings.Errors.base_currency_code }}
           <p class="mobile-form-error">{{ .Settings.Errors.base_currency_code }}</p>
           {{ end }}
-          <button type="submit" class="mobile-btn mobile-btn-primary">Guardar</button>
+          <button type="submit" class="mobile-btn mobile-btn-primary">{{ t "common.save" }}</button>
         </form>
       </section>
 
       <section class="mobile-section" aria-labelledby="rates-link-heading">
-        <h2 id="rates-link-heading" class="section-title">Tasas de cambio</h2>
-        <p class="section-note">
-          Tasas de referencia, usadas para valorar lo que ya tiene. Ninguna transacción lleva tasa.
-        </p>
-        <a href="/mobile/tasas" class="mobile-btn mobile-btn-secondary">Ver tasas</a>
+        <h2 id="rates-link-heading" class="section-title">{{ t "settings.fx_title" }}</h2>
+        <p class="section-note">{{ t "settings.fx_desc_pre" }}{{ t "settings.fx_desc_strong" }}{{ t "settings.fx_desc_post" }}</p>
+        <a href="/mobile/tasas" class="mobile-btn mobile-btn-secondary">{{ t "settings.fx_link" }}</a>
+      </section>
+
+      <section class="mobile-section" aria-labelledby="ticker-link-heading">
+        <h2 id="ticker-link-heading" class="section-title">{{ t "ticker.title" }}</h2>
+        <p class="section-note">{{ t "settings.ticker_desc" }}</p>
+        <a href="/settings/ticker" class="mobile-btn mobile-btn-secondary">{{ t "settings.ticker_link" }}</a>
       </section>
     </main>
 

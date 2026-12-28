@@ -45,13 +45,13 @@ func TestDashboardEmpty(t *testing.T) {
 	body, _ := io.ReadAll(res.Body)
 	bodyStr := string(body)
 
-	if !strings.Contains(bodyStr, "No accounts yet") {
+	if !strings.Contains(bodyStr, "Aún no hay cuentas") {
 		t.Errorf("expected empty accounts state in body")
 	}
-	if !strings.Contains(bodyStr, "No transactions yet") {
+	if !strings.Contains(bodyStr, "Aún no hay transacciones") {
 		t.Errorf("expected empty transactions state in body")
 	}
-	if !strings.Contains(bodyStr, "Create at least one income and expense category") {
+	if !strings.Contains(bodyStr, "Crea al menos una categoría de ingreso y una de egreso") {
 		t.Errorf("expected missing categories prompt in body")
 	}
 }
@@ -441,7 +441,7 @@ func TestHTMXRequestResponse(t *testing.T) {
 	if strings.Contains(bodyFragStr, "<!DOCTYPE html>") {
 		t.Errorf("htmx partial request must not contain <!DOCTYPE html>")
 	}
-	if !strings.Contains(bodyFragStr, "Account Subtype") {
+	if !strings.Contains(bodyFragStr, "Subtipo de cuenta") {
 		t.Errorf("expected Account Subtype fragment content")
 	}
 
@@ -852,7 +852,7 @@ func TestPaymentMethodsLifecycle(t *testing.T) {
 	if recEdit.Result().StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 from edit form, got %d", recEdit.Result().StatusCode)
 	}
-	if !strings.Contains(recEdit.Body.String(), "Renaming changes history") {
+	if !strings.Contains(recEdit.Body.String(), "Renombrar cambia el historial") {
 		t.Errorf("expected warning about renaming changing history in edit template")
 	}
 
@@ -1338,8 +1338,8 @@ func TestEditOpeningBalance(t *testing.T) {
 		t.Fatalf("expected 200 from edit opening balance, got %d", recEdit.Result().StatusCode)
 	}
 	bodyStr := recEdit.Body.String()
-	if !strings.Contains(bodyStr, "Edit Opening Balance") {
-		t.Errorf("expected 'Edit Opening Balance' header in body")
+	if !strings.Contains(bodyStr, "Editar saldo inicial") {
+		t.Errorf("expected 'Editar saldo inicial' header in body")
 	}
 	if strings.Contains(bodyStr, `<select class="form-control" id="category_id" name="category_id"`) {
 		t.Errorf("opening balance edit form must not have category selector")
@@ -1396,7 +1396,7 @@ func TestBackupsManagement(t *testing.T) {
 	if recList.Result().StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 from /settings/data, got %d", recList.Result().StatusCode)
 	}
-	if !strings.Contains(recList.Body.String(), "No backups found") {
+	if !strings.Contains(recList.Body.String(), "No hay respaldos") {
 		t.Errorf("expected empty state when no backups exist")
 	}
 

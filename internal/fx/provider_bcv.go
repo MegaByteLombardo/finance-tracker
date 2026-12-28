@@ -364,11 +364,13 @@ func bcvEffectiveDate(document *html.Node) (time.Time, error) {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC), nil
 }
 
-// parseBCVDecimal normalises a value as the BCV writes it: a comma decimal
-// separator and eight decimal places, sometimes with stray whitespace.
+// parseBCVDecimal normalises a value as the BCV writes it: Venezuelan Spanish
+// notation with a comma decimal separator, eight decimal places, and optional
+// period thousands separators when the rate reaches or exceeds 1,000 (e.g. "1.009,34130871").
 //
-//	"842,20670000"  -> 842.20670000
-//	" 977,87777730" -> 977.87777730
+//	"842,20670000"   -> 842.20670000
+//	" 977,87777730"  -> 977.87777730
+//	"1.009,34130871" -> 1009.34130871
 //
 // It is written here rather than reused from money or from the amount parser,
 // because the rules are not the same. An amount in this application never has a
@@ -376,9 +378,11 @@ func bcvEffectiveDate(document *html.Node) (time.Time, error) {
 // that refusal is exactly right for user input and exactly wrong for this
 // document. Sharing one function would have meant relaxing the strict one.
 //
-// Anything ambiguous is refused. A value containing both a comma and a point
-// could be grouped either way round, and guessing would produce a number that is
-// off by a factor of a thousand while looking entirely reasonable.
+// The BCV's convention is consistent: comma is the decimal separator. When
+// periods are present, they are accepted ONLY when they strictly match standard
+// thousands grouping in the integer part (1-3 digits before the first dot, and
+// exactly 3 digits between subsequent dots). Anything else — dots after the
+// comma, misplaced dots, or multiple commas — is refused as ambiguous.
 func parseBCVDecimal(raw string) (money.Decimal, error) {
 	trimmed := strings.TrimSpace(raw)
 	// The page is served as UTF-8 and has used a non-breaking space before now.
@@ -388,15 +392,55 @@ func parseBCVDecimal(raw string) (money.Decimal, error) {
 	if trimmed == "" {
 		return money.Decimal{}, errors.New("the published value is empty")
 	}
-	if strings.Contains(trimmed, ".") {
-		return money.Decimal{}, fmt.Errorf(
-			"the published value %q contains a point as well as a comma, so its separators are ambiguous", raw)
-	}
-	if strings.Count(trimmed, ",") > 1 {
+
+	commaCount := strings.Count(trimmed, ",")
+	if commaCount > 1 {
 		return money.Decimal{}, fmt.Errorf("the published value %q has more than one comma", raw)
 	}
 
-	value, err := money.ParseDecimal(strings.Replace(trimmed, ",", ".", 1))
+	var canonical string
+	if commaCount == 0 {
+		// No comma. If it contains a period, without a comma we cannot tell if it
+		// is a decimal point or a thousands separator, so refuse it.
+		if strings.Contains(trimmed, ".") {
+			return money.Decimal{}, fmt.Errorf(
+				"the published value %q has no comma and contains a point, so its separators are ambiguous", raw)
+		}
+		if !isAllDigits(trimmed) {
+			return money.Decimal{}, fmt.Errorf("the published value %q is not a decimal number", raw)
+		}
+		canonical = trimmed
+	} else {
+		whole, fraction, _ := strings.Cut(trimmed, ",")
+		if fraction == "" || !isAllDigits(fraction) {
+			return money.Decimal{}, fmt.Errorf(
+				"the published value %q has an invalid fractional part", raw)
+		}
+
+		if strings.Contains(whole, ".") {
+			groups := strings.Split(whole, ".")
+			if len(groups[0]) < 1 || len(groups[0]) > 3 || !isAllDigits(groups[0]) {
+				return money.Decimal{}, fmt.Errorf(
+					"the published value %q has invalid thousands grouping, so its separators are ambiguous", raw)
+			}
+			for i := 1; i < len(groups); i++ {
+				if len(groups[i]) != 3 || !isAllDigits(groups[i]) {
+					return money.Decimal{}, fmt.Errorf(
+						"the published value %q has invalid thousands grouping, so its separators are ambiguous", raw)
+				}
+			}
+			whole = strings.ReplaceAll(whole, ".", "")
+		} else {
+			if !isAllDigits(whole) {
+				return money.Decimal{}, fmt.Errorf(
+					"the published value %q has an invalid integer part", raw)
+			}
+		}
+
+		canonical = whole + "." + fraction
+	}
+
+	value, err := money.ParseDecimal(canonical)
 	if err != nil {
 		return money.Decimal{}, fmt.Errorf("the published value %q is not a decimal: %w", raw, err)
 	}
@@ -404,4 +448,16 @@ func parseBCVDecimal(raw string) (money.Decimal, error) {
 		return money.Decimal{}, fmt.Errorf("the published value %q is not greater than zero", raw)
 	}
 	return value, nil
+}
+
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
 }

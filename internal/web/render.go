@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -50,6 +51,39 @@ func NewRenderer(templateFS fs.FS) *Renderer {
 		"isBank": func(t AccountType) bool {
 			return t == AccountTypeBank
 		},
+		"chargeKindLabel": ChargeKindLabel,
+		// M8.2: a refund policy's name, and an optional date (a due date that
+		// may be unknown) once a template has checked it is there.
+		"refundPolicyLabel": RefundPolicyLabel,
+		"derefTime": func(t *time.Time) time.Time {
+			if t == nil {
+				return time.Time{}
+			}
+			return *t
+		},
+		"derefInt": func(p *int) int {
+			if p == nil {
+				return 0
+			}
+			return *p
+		},
+		// accountTypeLabel names an account type for a screen.
+		"accountTypeLabel": func(t any) string {
+			switch fmt.Sprintf("%v", t) {
+			case string(AccountTypeBank):
+				return "Banco"
+			case string(AccountTypeCash):
+				return "Efectivo"
+			case string(AccountTypeWallet):
+				return "Billetera"
+			case string(AccountTypeOther):
+				return "Otra"
+			case string(AccountTypeCreditCard):
+				return "Tarjeta de crédito"
+			default:
+				return fmt.Sprintf("%v", t)
+			}
+		},
 		"derefString": func(s *string) string {
 			if s == nil {
 				return ""
@@ -89,7 +123,7 @@ func NewRenderer(templateFS fs.FS) *Renderer {
 				return "-" + formatAmountString(tx.Exchange.SourceAmountFormatted)
 			}
 			amt := formatAmountString(tx.AmountFormatted)
-			if tx.Type == TransactionTypeIncome && !strings.HasPrefix(amt, "+") {
+			if (tx.Type == TransactionTypeIncome || tx.Type == TransactionTypeRefund || (tx.Type == TransactionTypeIndexAdjustment && tx.AmountMinor > 0)) && !strings.HasPrefix(amt, "+") {
 				return "+" + amt
 			}
 			return amt
@@ -159,9 +193,10 @@ func NewRenderer(templateFS fs.FS) *Renderer {
 			}
 			return r.Formatted + "%"
 		},
-		"spanishDate": shortSpanishDate,
-		"lower":       strings.ToLower,
-		"upper":       strings.ToUpper,
+		"spanishDate":      shortSpanishDate,
+		"limitReasonLabel": LimitReasonLabel,
+		"lower":            strings.ToLower,
+		"upper":            strings.ToUpper,
 		"seq": func(a, b any) bool {
 			return fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b)
 		},
@@ -193,21 +228,110 @@ func IsHXRequest(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
 }
 
+// funcsForRequest clones the shared FuncMap and binds request-scoped i18n
+// functions so concurrent requests never share or mutate state.
+func (rn *Renderer) funcsForRequest(r *http.Request) template.FuncMap {
+	fm := maps.Clone(rn.funcMap)
+	lang := LangFromRequest(r)
+	currentURL := "/"
+	if r != nil && r.URL != nil {
+		currentURL = safeReturn(r.URL.Path, "/")
+	}
+
+	fm["lang"] = func() string { return string(lang) }
+	fm["isES"] = func() bool { return lang == LangES }
+	fm["isEN"] = func() bool { return lang == LangEN }
+	fm["otherLang"] = func() string {
+		if lang == LangES {
+			return string(LangEN)
+		}
+		return string(LangES)
+	}
+	fm["returnToURL"] = func() string { return currentURL }
+	fm["t"] = func(key string) string { return T(lang, key) }
+	fm["tf"] = func(key string, args ...any) string { return Tf(lang, key, args...) }
+	fm["shortDate"] = func(t time.Time) string { return shortDate(lang, t) }
+	fm["spanishDate"] = func(t time.Time) string { return shortDate(lang, t) }
+	fm["joinDates"] = func(dates []time.Time) string {
+		parts := make([]string, 0, len(dates))
+		for _, d := range dates {
+			parts = append(parts, d.Format("2006-01-02"))
+		}
+		return strings.Join(parts, ", ")
+	}
+	fm["formatDisplayDate"] = func(t time.Time) string { return displayDate(lang, t) }
+	fm["accountTypeLabel"] = func(t any) string { return accountTypeLabelLang(lang, t) }
+	fm["accountSubtypeLabel"] = func(s any) string { return accountSubtypeLabelLang(lang, s) }
+	fm["chargeKindLabel"] = func(k string) string { return chargeKindLabelLang(lang, k) }
+	fm["refundPolicyLabel"] = func(p string) string { return refundPolicyLabelLang(lang, p) }
+	fm["limitReasonLabel"] = func(reason string) string { return limitReasonLabelLang(lang, reason) }
+	fm["denominationLabel"] = func(d string) string { return denominationLabelLang(lang, d) }
+	fm["cardCycleStatusLabel"] = func(s string) string { return cardCycleStatusLabelLang(lang, s) }
+	fm["cardAllocationLabel"] = func(target string) string { return cardAllocationLabelLang(lang, target) }
+	fm["cardMovementLabel"] = func(kind, fallback string) string { return cardMovementLabelLang(lang, kind, fallback) }
+	fm["cardRoleLabel"] = func(role, fallback string) string { return cardRoleLabelLang(lang, role, fallback) }
+	fm["cardWarningText"] = func(w CardWarningView) string { return cardWarningTextLang(lang, w) }
+	fm["rateSourceLabel"] = func(s RateSource) string { return rateSourceLabelLang(lang, s) }
+	fm["rateMethodLabel"] = func(m RateMethod) string { return rateMethodLabelLang(lang, m) }
+	fm["exchangeLabel"] = func(d *ExchangeDetail) string { return exchangeLabelLang(lang, d) }
+	fm["presetLabel"] = func(p DashboardPreset) string { return presetLabelLang(lang, p) }
+	fm["presetDesc"] = func(p DashboardPreset) string { return presetDescLang(lang, p) }
+	fm["changeUnavailable"] = func(c Change) string { return changeUnavailableLang(lang, c) }
+	fm["spendingUnavailable"] = func(s Spending) string { return spendingChangeUnavailableLang(lang, s) }
+	fm["recapGranularityLabel"] = func(g RecapGranularity) string { return recapGranularityLabelLang(lang, g) }
+	fm["recapNoun"] = func(g RecapGranularity) string { return recapGranularityNounLang(lang, g) }
+	fm["recapTitle"] = func(rec Recap) string { return recapTitleLang(lang, rec) }
+	fm["indicatorLabel"] = func(i Indicator) string { return recapIndicatorLabelLang(lang, i) }
+	fm["indicatorRule"] = func(i Indicator) string { return recapIndicatorRuleLang(lang, i) }
+	fm["indicatorVerdict"] = func(i Indicator) string { return recapIndicatorVerdictLang(lang, i) }
+	fm["recapHelp"] = func(rec Recap, key string) RecapHelp { return recapHelpLang(lang, rec, key) }
+	fm["recapIndicatorHelp"] = func(rec Recap, i Indicator) RecapHelp { return recapIndicatorHelpLang(lang, rec, i) }
+	fm["savingsStatusLabel"] = func(status, confirm, fallback string) string {
+		return savingsStatusLabelLang(lang, status, confirm, fallback)
+	}
+	fm["savingsSyncActionLabel"] = func(action, fallback string) string {
+		return savingsSyncActionLabelLang(lang, action, fallback)
+	}
+	fm["savingsGoalStatusLabel"] = func(status, fallback string) string {
+		return savingsGoalStatusLabelLang(lang, status, fallback)
+	}
+	fm["savingsPendingLabel"] = func(s SavingsSuggestion) string {
+		return savingsPendingLabelLang(lang, s)
+	}
+	fm["savingsHelp"] = func(key string) RecapHelp {
+		return savingsHelpLang(lang, key)
+	}
+	return fm
+}
+
 // RenderPage renders a full HTML page with the base layout.
 func (rn *Renderer) RenderPage(w http.ResponseWriter, r *http.Request, status int, pageTemplate string, data PageData) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
+	if data.Lang == "" {
+		data.Lang = LangFromRequest(r)
+	}
+	data.Title = localizePageTitle(data.Lang, data.Title)
+	if data.CurrentURL == "" && r != nil && r.URL != nil {
+		data.CurrentURL = safeReturn(r.URL.Path, "/")
+	}
+
 	cleanPage := filepath.ToSlash(pageTemplate)
 	cleanPage = strings.TrimPrefix(cleanPage, "/")
 
-	tmpl, err := template.New("base.html").Funcs(rn.funcMap).ParseFS(
+	tmpl, err := template.New("base.html").Funcs(rn.funcsForRequest(r)).ParseFS(
 		rn.fs,
 		"layouts/base.html",
 		"components/nav.html",
 		"components/alerts.html",
 		"components/empty_state.html",
 		"components/net_worth_chart.html",
+		"components/category_history_chart.html",
 		"components/help.html",
+		"components/card_terms_fields.html",
+		"components/card_obligations.html",
+		"components/ticker_bay.html",
+		"components/category_drilldown.html",
 		cleanPage,
 	)
 	if err != nil {
@@ -230,16 +354,28 @@ func (rn *Renderer) RenderPage(w http.ResponseWriter, r *http.Request, status in
 func (rn *Renderer) RenderMobilePage(w http.ResponseWriter, r *http.Request, status int, pageTemplate string, data any) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
+	if pd, ok := data.(PageData); ok {
+		if pd.Lang == "" {
+			pd.Lang = LangFromRequest(r)
+		}
+		pd.Title = localizePageTitle(pd.Lang, pd.Title)
+		if pd.CurrentURL == "" && r != nil && r.URL != nil {
+			pd.CurrentURL = safeReturn(r.URL.Path, "/")
+		}
+		data = pd
+	}
+
 	cleanPage := filepath.ToSlash(pageTemplate)
 	cleanPage = strings.TrimPrefix(cleanPage, "/")
 
-	tmpl, err := template.New("mobile_base.html").Funcs(rn.funcMap).ParseFS(
+	tmpl, err := template.New("mobile_base.html").Funcs(rn.funcsForRequest(r)).ParseFS(
 		rn.fs,
 		"layouts/mobile_base.html",
 		"components/mobile/mobile_header.html",
 		"components/mobile/net_worth_summary.html",
 		"components/mobile/currency_balances.html",
 		"components/net_worth_chart.html",
+		"components/category_history_chart.html",
 		"components/mobile/net_worth_history.html",
 		"components/mobile/cash_flow_summary.html",
 		"components/mobile/recent_transactions.html",
@@ -258,6 +394,8 @@ func (rn *Renderer) RenderMobilePage(w http.ResponseWriter, r *http.Request, sta
 		"components/mobile/categories_view.html",
 		"components/mobile/payment_methods_view.html",
 		"components/help.html",
+		"components/ticker_bay.html",
+		"components/category_drilldown.html",
 		cleanPage,
 	)
 	if err != nil {
@@ -289,7 +427,7 @@ func (rn *Renderer) RenderPartial(w http.ResponseWriter, r *http.Request, status
 		return err
 	}
 
-	tmpl, err := template.New(templateName).Funcs(rn.funcMap).Parse(string(content))
+	tmpl, err := template.New(templateName).Funcs(rn.funcsForRequest(r)).Parse(string(content))
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Partial parse error: %v", err), http.StatusInternalServerError)
 		return err

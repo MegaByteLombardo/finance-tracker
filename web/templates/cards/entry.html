@@ -1,0 +1,85 @@
+{{ define "content" }}
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>{{ if eq .Mode "purchase" }}{{ tf "cards.entry_purchase" .Card.Name }}{{ else if eq .Mode "charge" }}{{ tf "cards.entry_charge" .Card.Name }}{{ else }}{{ tf "cards.entry_charge_edit" .Card.Name }}{{ end }}</h1>
+    <p class="page-subtitle">
+      {{ if .IsCharge }}{{ t "cards.entry_charge_sub" }}{{ else }}{{ t "cards.entry_purchase_sub" }}{{ end }}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a href="/cards/{{ .Card.AccountID }}" class="btn btn-secondary">&larr; {{ t "cards.back_to_card" }}</a>
+  </div>
+</div>
+
+<div class="form-card">
+  {{ if .HasError "general" }}
+  <div class="alert alert-danger" role="alert"><div>{{ .Error "general" }}</div></div>
+  {{ end }}
+
+  <form action="{{ .Action }}" method="POST">
+    {{ if .RequestKey }}<input type="hidden" name="request_key" value="{{ .RequestKey }}">{{ end }}
+
+    {{ if .IsCharge }}
+    <div class="form-group">
+      <label class="form-label" for="kind">{{ t "cards.charge_kind" }} <span class="required-indicator">*</span></label>
+      <select class="form-control" id="kind" name="kind" required>
+        {{ range .Kinds }}
+        <option value="{{ . }}" {{ if eq $.Kind . }}selected{{ end }}>{{ chargeKindLabel . }}</option>
+        {{ end }}
+      </select>
+    </div>
+    {{ end }}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="amount">{{ t "common.amount" }} ({{ .Card.CurrencyCode }}) <span class="required-indicator">*</span></label>
+        <input type="text" inputmode="decimal" class="form-control font-mono {{ if .HasError "amount" }}is-invalid{{ end }}"
+               id="amount" name="amount" value="{{ .Amount }}" placeholder="0.00" required
+               data-type="currency" data-minor-unit="{{ .Card.MinorUnit }}" autocomplete="off">
+        {{ if .HasError "amount" }}<div class="form-error">{{ .Error "amount" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.amount_sign_help" }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="effective_date">{{ t "cards.op_date" }} <span class="required-indicator">*</span></label>
+        <input type="date" class="form-control {{ if .HasError "effective_date" }}is-invalid{{ end }}"
+               id="effective_date" name="effective_date" value="{{ .EffectiveDate }}" required>
+        {{ if .HasError "effective_date" }}<div class="form-error">{{ .Error "effective_date" }}</div>{{ end }}
+        <div class="form-help">{{ t "cards.op_date_help" }}</div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="category_id">{{ t "common.category" }} <span class="required-indicator">*</span></label>
+        <select class="form-control {{ if .HasError "category_id" }}is-invalid{{ end }}" id="category_id" name="category_id" required>
+          <option value="">{{ t "common.select_category" }}</option>
+          {{ range .Categories }}{{ if .IsActive }}
+          <option value="{{ .ID }}" {{ if eq $.CategoryID .ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ end }}{{ end }}
+        </select>
+        {{ if .HasError "category_id" }}<div class="form-error">{{ .Error "category_id" }}</div>{{ end }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="payment_method_id">{{ t "common.payment_method" }} <span class="required-indicator">*</span></label>
+        <select class="form-control {{ if .HasError "payment_method_id" }}is-invalid{{ end }}" id="payment_method_id" name="payment_method_id" required>
+          <option value="">{{ t "common.select_method" }}</option>
+          {{ range .Methods }}{{ if .IsActive }}
+          <option value="{{ .ID }}" {{ if eq $.PaymentMethodID .ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ end }}{{ end }}
+        </select>
+        {{ if .HasError "payment_method_id" }}<div class="form-error">{{ .Error "payment_method_id" }}</div>{{ end }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="description">{{ t "common.description" }}</label>
+      <input type="text" class="form-control" id="description" name="description" value="{{ .Description }}" maxlength="255">
+    </div>
+
+    <div class="form-actions">
+      <a href="/cards/{{ .Card.AccountID }}" class="btn btn-secondary">{{ t "common.cancel" }}</a>
+      <button type="submit" class="btn btn-primary">{{ if eq .Mode "charge-edit" }}{{ t "common.save_correction" }}{{ else }}{{ t "common.register" }}{{ end }}</button>
+    </div>
+  </form>
+</div>
+{{ end }}

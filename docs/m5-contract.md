@@ -96,7 +96,8 @@ part of the statement. Display the string; never reformat it for storage, never
 round it, and never parse it into a JavaScript number.
 
 **Canonical form for input:** digits, optionally one `.`, digits. No sign, no
-thousands separators, **no comma**. A comma is the provider's problem to
+thousands separators, **no comma**. A comma and any period thousands separators
+used in publication (e.g. `"1.009,34130871"`) are the provider's problem to
 normalise out of somebody else's document, not the user's to type — the same
 refusal M3 established for amounts, where `"1,5"` is rejected rather than
 silently becoming `15`.

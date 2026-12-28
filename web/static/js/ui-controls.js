@@ -4,11 +4,19 @@
 (function () {
   'use strict';
 
-  var MONTH_NAMES = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-  ];
-  var DAY_NAMES = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+  var isEN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  var MONTH_NAMES = isEN
+    ? ['January', 'February', 'March', 'April', 'May', 'June',
+       'July', 'August', 'September', 'October', 'November', 'December']
+    : ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+       'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  var DAY_NAMES = isEN
+    ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+    : ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+  var SELECT_PLACEHOLDER = isEN ? 'Select...' : 'Seleccionar...';
+  var DATE_PLACEHOLDER = isEN ? 'Select date...' : 'Seleccionar fecha...';
+  var TODAY_LABEL = isEN ? 'Today' : 'Hoy';
+  var CLEAR_LABEL = isEN ? 'Clear' : 'Limpiar';
 
   // Pad helper
   function pad2(n) {
@@ -36,6 +44,9 @@
   function formatFriendlyDate(str) {
     var p = parseDateISO(str);
     if (!p) return '';
+    if (isEN) {
+      return MONTH_NAMES[p.month].substring(0, 3) + ' ' + p.day + ', ' + p.year;
+    }
     return p.day + ' ' + MONTH_NAMES[p.month].substring(0, 3) + ' ' + p.year;
   }
 
@@ -136,12 +147,12 @@
       if (!hasSelected && select.options.length > 0) {
         selectedText = select.options[0].textContent;
       }
-      textSpan.textContent = selectedText || 'Seleccionar...';
+      textSpan.textContent = selectedText || SELECT_PLACEHOLDER;
     }
 
     function updateTriggerText() {
       var selectedOpt = select.options[select.selectedIndex];
-      textSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Seleccionar...';
+      textSpan.textContent = selectedOpt ? selectedOpt.textContent : SELECT_PLACEHOLDER;
 
       // Update is-selected in dropdown
       dropdown.querySelectorAll('.ft-select-option').forEach(function (optEl) {
@@ -249,7 +260,7 @@
         textSpan.textContent = formatFriendlyDate(input.value);
         trigger.classList.add('has-value');
       } else {
-        textSpan.textContent = input.getAttribute('placeholder') || 'Seleccionar fecha...';
+        textSpan.textContent = input.getAttribute('placeholder') || DATE_PLACEHOLDER;
         trigger.classList.remove('has-value');
       }
     }
@@ -399,7 +410,7 @@
       var todayBtn = document.createElement('button');
       todayBtn.type = 'button';
       todayBtn.className = 'dp-action-btn';
-      todayBtn.textContent = 'Hoy';
+      todayBtn.textContent = TODAY_LABEL;
       todayBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         viewYear = today.getFullYear();
@@ -410,7 +421,7 @@
       var clearBtn = document.createElement('button');
       clearBtn.type = 'button';
       clearBtn.className = 'dp-action-btn dp-action-clear';
-      clearBtn.textContent = 'Limpiar';
+      clearBtn.textContent = CLEAR_LABEL;
       clearBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         input.value = '';

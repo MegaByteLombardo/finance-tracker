@@ -1,16 +1,16 @@
 {{ define "recent_transactions" }}
 <section class="mobile-section transactions-section" aria-labelledby="transactions-heading">
   <div class="section-top-bar">
-    <h2 id="transactions-heading" class="section-title">Últimos movimientos</h2>
-    <a href="{{ .ViewAllURL }}" class="section-link" aria-label="Ver todos los movimientos">
-      <span>Ver todos</span>
+    <h2 id="transactions-heading" class="section-title">{{ t "mobile.recent_tx" }}</h2>
+    <a href="{{ .ViewAllURL }}" class="section-link" aria-label="{{ t "mobile.view_all" }}">
+      <span>{{ t "mobile.view_all" }}</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="9 18 15 12 9 6"></polyline>
       </svg>
     </a>
   </div>
 
-  <div class="transactions-container" role="list" aria-label="Últimos movimientos registrados">
+  <div class="transactions-container" role="list" aria-label="{{ t "mobile.recent_tx_aria" }}">
     {{ range .Transactions }}
       {{ template "transaction_item" . }}
     {{ end }}
